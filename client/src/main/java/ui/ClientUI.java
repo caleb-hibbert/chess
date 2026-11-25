@@ -271,24 +271,33 @@ public class ClientUI {
         String currentColor;
         int rowStart;
         int rowStop;
-        int incrementDirection;
+        int colStart;
+        int colStop;
+        int rowIncrementDirection;
+        int colIncrementDirection;
 
         if (teamColor.equals("WHITE")){
             currentColor = SET_BG_COLOR_WHITE;
             rowStart = 8;
             rowStop = 0;
-            incrementDirection = -1;
+            colStart = 1;
+            colStop = 8;
+            rowIncrementDirection = -1;
+            colIncrementDirection = 1;
         }
         else{
-            currentColor = SET_BG_COLOR_LIGHT_GREY;
+            currentColor = SET_BG_COLOR_WHITE;
             rowStart = 1;
             rowStop = 8;
-            incrementDirection = 1;
+            colStart = 8;
+            colStop = 1;
+            rowIncrementDirection = 1;
+            colIncrementDirection = -1;
         }
 
-        for (int i = rowStart; incrementDirection == -1 ? i > rowStop: i<= rowStop; i+= incrementDirection){
+        for (int i = rowStart; teamColor.equals("WHITE") ? i > rowStop: i<= rowStop; i+= rowIncrementDirection){
             System.out.print(SET_BG_COLOR_BLUE + " " + i + " ");
-            for (int j = 1; j <= 8; j++){
+            for (int j = colStart; teamColor.equals("WHITE") ? j<=colStop: j>=colStop; j+= colIncrementDirection){
                 System.out.print(currentColor + findPieceToPrint(board, i, j));//row, column
                 currentColor = swapColor(currentColor);
             }
@@ -338,9 +347,6 @@ public class ClientUI {
         }
         return pieceSymbol;
     }
-
-
-
 
 
 
