@@ -29,7 +29,11 @@ public class UserService {
     }
 
     public UserData getUser(String authToken) throws DataAccessException {
-        return userDAO.getUser(authToken);
+        UserData userData = userDAO.getUser(authToken);
+        if (userData == null){
+            throw new InvalidRequestException("Error: bad request");
+        }
+        return userData;
     }
 
 
