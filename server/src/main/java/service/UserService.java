@@ -28,6 +28,10 @@ public class UserService {
         }
     }
 
+    public UserData getUser(String authToken) throws DataAccessException {
+        return userDAO.getUser(authToken);
+    }
+
 
     private void checkRegisterRequestData(RegisterRequest registerRequest) throws InvalidRequestException{
         if (registerRequest == null ||

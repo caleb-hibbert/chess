@@ -5,6 +5,9 @@ import dataaccess.DataAccessException;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsMessageContext;
+import model.GameData;
+import model.GetGamesRequest;
+import model.GetGamesResult;
 import model.UserData;
 import service.InvalidRequestException;
 import service.UnauthorizedException;
@@ -75,17 +78,29 @@ public class WebSocketHandler {
 
         try{
             userService.checkAuthData(authToken);
+            UserData user = userService.getUser(authToken);
+            String username = user.username();
+            GameData game = gameService.getGame(gameID);
+            String playerColor = getPlayerColor(username, game);//oberver will return null
+            
         }
         catch (InvalidRequestException | UnauthorizedException | DataAccessException e){
-            ErrorMessage message = new ErrorMessage("this is an error for bad connect due to auth token check failing!");
+            ErrorMessage message = new ErrorMessage("Error - The exception was: " + e.getMessage());
             ctx.send(gson.toJson(message));
         }
-
 
     }
 
 
-
+    private String getPlayerColor(String username, GameData game){
+        if (username.equals(game.whiteUsername())){
+            return "WHITE";
+        }
+        if (username.equals(game.blackUsername())){
+            return "BLACK";
+        }
+        return null;
+    }
 
 
 

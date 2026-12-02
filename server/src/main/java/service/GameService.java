@@ -1,5 +1,6 @@
 package service;
 
+import chess.ChessGame;
 import dataaccess.AuthDAO;
 import dataaccess.DataAccessException;
 import dataaccess.GameDAO;
@@ -52,6 +53,14 @@ public class  GameService {
         ArrayList<GameData> gameList = new ArrayList<>(gameMap.values());
 
         return new GetGamesResult(gameList);
+    }
+
+    public GameData getGame(int gameID) throws InvalidRequestException, DataAccessException{
+        GameData game = gameDAO.getGame(gameID);
+        if (game == null){
+            throw new DataAccessException("Error: Game not found");
+        }
+        return game;
     }
 
     private void checkJoinGameRequestData(JoinGameRequest joinGameRequest) throws InvalidRequestException{
