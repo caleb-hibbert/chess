@@ -9,6 +9,9 @@ import io.javalin.*;
 import io.javalin.http.Context;
 import java.util.Map;
 
+import io.javalin.websocket.WsCloseContext;
+import io.javalin.websocket.WsConnectContext;
+import io.javalin.websocket.WsMessageContext;
 import model.*;
 import service.*;
 
@@ -20,8 +23,10 @@ public class Server {
     private final GameDAO gameDAO;
     private final UserService userService;
     private final GameService gameService;
+    private final WebSocketHandler webSocketHandler;
 
     public Server() {
+        webSocketHandler = new WebSocketHandler();
         try{
             userDAO = new MySqlUserDAO();
         }
@@ -62,10 +67,22 @@ public class Server {
         javalin.post("/game", this::createGame);
         javalin.get("/game", this::getGames);
         javalin.put("/game", this::joinGame);
+
+        javalin.ws("/ws", ws -> {
+            ws.onConnect(webSocketHandler::onConnect);
+            ws.onMessage(webSocketHandler::onMessage);
+            ws.onClose(webSocketHandler::onClose);
+        });
+
         javalin.exception(DataAccessException.class, (ex, ctx) -> {
             sendErrorToClient(ctx, 500, "Error: Internal server error");
         });
     }
+
+
+
+
+
 
     private void register(Context ctx) throws DataAccessException {
         Gson gson = new Gson();

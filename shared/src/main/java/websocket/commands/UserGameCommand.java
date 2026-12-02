@@ -24,7 +24,7 @@ public class UserGameCommand {
 
     public enum CommandType {
         CONNECT,
-        MAKE_MOVE,
+        MAKE_MOVE,//make sure make move also accepts the "move" field, like e4e6
         LEAVE,
         RESIGN
     }
