@@ -9,11 +9,10 @@ import io.javalin.*;
 import io.javalin.http.Context;
 import java.util.Map;
 
-import io.javalin.websocket.WsCloseContext;
-import io.javalin.websocket.WsConnectContext;
-import io.javalin.websocket.WsMessageContext;
 import model.*;
 import service.*;
+import websocket.ConnectionManager;
+import websocket.WebSocketHandler;
 
 public class Server {
     private final Javalin javalin;
@@ -26,7 +25,7 @@ public class Server {
     private final WebSocketHandler webSocketHandler;
 
     public Server() {
-        webSocketHandler = new WebSocketHandler();
+
         try{
             userDAO = new MySqlUserDAO();
         }
@@ -68,11 +67,14 @@ public class Server {
         javalin.get("/game", this::getGames);
         javalin.put("/game", this::joinGame);
 
+        webSocketHandler = new WebSocketHandler(new ConnectionManager(), userService, gameService);
+
         javalin.ws("/ws", ws -> {
             ws.onConnect(webSocketHandler::onConnect);
             ws.onMessage(webSocketHandler::onMessage);
             ws.onClose(webSocketHandler::onClose);
         });
+
 
         javalin.exception(DataAccessException.class, (ex, ctx) -> {
             sendErrorToClient(ctx, 500, "Error: Internal server error");

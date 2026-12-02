@@ -19,7 +19,7 @@ public class UserService {
     }
 
 
-    private void checkAuthData(String authToken) throws InvalidRequestException, UnauthorizedException, DataAccessException{
+    public void checkAuthData(String authToken) throws InvalidRequestException, UnauthorizedException, DataAccessException{
         if (authToken == null || authToken.isBlank()){
             throw new InvalidRequestException("Error: bad request");
         }
