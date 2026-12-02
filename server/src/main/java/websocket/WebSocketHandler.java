@@ -6,8 +6,6 @@ import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsMessageContext;
 import model.GameData;
-import model.GetGamesRequest;
-import model.GetGamesResult;
 import model.UserData;
 import service.InvalidRequestException;
 import service.UnauthorizedException;
@@ -15,18 +13,18 @@ import websocket.commands.UserGameCommand;
 import service.UserService;
 import service.GameService;
 import websocket.messages.ErrorMessage;
-import websocket.messages.ServerMessage;
+import websocket.messages.LoadGameMessage;
 
 
 public class WebSocketHandler {
 
-    private final ConnectionManager connections;
+    private final ConnectionManager connectionManager;
     private final UserService userService;
     private final GameService gameService;
     Gson gson = new Gson();
 
     public WebSocketHandler(ConnectionManager connections, UserService userService, GameService gameService){
-        this.connections = connections;
+        this.connectionManager = connections;
         this.userService = userService;
         this.gameService = gameService;
     }
@@ -81,8 +79,10 @@ public class WebSocketHandler {
             UserData user = userService.getUser(authToken);
             String username = user.username();
             GameData game = gameService.getGame(gameID);
-            String playerColor = getPlayerColor(username, game);//oberver will return null
-            
+            websocket.Connection.PlayerRole playerRole = getPlayerRole(username, game);
+            connectionManager.add(new Connection(gameID, username, playerRole, ctx));
+            LoadGameMessage message = new LoadGameMessage(game);
+            ctx.send(gson.toJson(message));
         }
         catch (InvalidRequestException | UnauthorizedException | DataAccessException e){
             ErrorMessage message = new ErrorMessage("Error - The exception was: " + e.getMessage());
@@ -92,14 +92,14 @@ public class WebSocketHandler {
     }
 
 
-    private String getPlayerColor(String username, GameData game){
+    private Connection.PlayerRole getPlayerRole(String username, GameData game){
         if (username.equals(game.whiteUsername())){
-            return "WHITE";
+            return Connection.PlayerRole.WHITE;
         }
         if (username.equals(game.blackUsername())){
-            return "BLACK";
+            return Connection.PlayerRole.BLACK;
         }
-        return null;
+        return Connection.PlayerRole.OBSERVER;
     }
 
 
