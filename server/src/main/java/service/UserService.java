@@ -28,13 +28,21 @@ public class UserService {
         }
     }
 
-    public UserData getUser(String authToken) throws DataAccessException {
-        UserData userData = userDAO.getUser(authToken);
-        if (userData == null){
+    public AuthData getUserData(String authToken) throws DataAccessException {
+        model.AuthData authData = authDAO.getAuth(authToken);
+        if (authData == null){
             throw new InvalidRequestException("Error: bad request");
         }
-        return userData;
+        return authData;
     }
+
+//    public UserData getUser(String username) throws DataAccessException {
+//        UserData userData = userDAO.getUser(username);
+//        if (userData == null){
+//            throw new InvalidRequestException("Error: bad request");
+//        }
+//        return userData;
+//    }
 
 
     private void checkRegisterRequestData(RegisterRequest registerRequest) throws InvalidRequestException{

@@ -31,6 +31,7 @@ public class ClientUI {
         System.out.println("\nWelcome to 240 chess. Type Help to get started.\n");
         System.out.println(help());
         Scanner scanner = new Scanner(System.in);
+
         var result = "";
 
         while (!result.equals("quit")){

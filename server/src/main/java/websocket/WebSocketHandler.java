@@ -5,6 +5,7 @@ import dataaccess.DataAccessException;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsMessageContext;
+import model.AuthData;
 import model.GameData;
 import model.UserData;
 import service.InvalidRequestException;
@@ -76,12 +77,12 @@ public class WebSocketHandler {
 
         try{
             userService.checkAuthData(authToken);
-            UserData user = userService.getUser(authToken);
-            String username = user.username();
-            GameData game = gameService.getGame(gameID);
-            websocket.Connection.PlayerRole playerRole = getPlayerRole(username, game);
+            AuthData userAuthData = userService.getUserData(authToken);
+            String username = userAuthData.username();
+            GameData gameData = gameService.getGame(gameID);
+            websocket.Connection.PlayerRole playerRole = getPlayerRole(username, gameData);
             connectionManager.add(new Connection(gameID, username, playerRole, ctx));
-            LoadGameMessage message = new LoadGameMessage(game);
+            LoadGameMessage message = new LoadGameMessage(gameData);
             ctx.send(gson.toJson(message));
         }
         catch (InvalidRequestException | UnauthorizedException | DataAccessException e){
