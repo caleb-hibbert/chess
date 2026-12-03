@@ -84,6 +84,7 @@ public class WebSocketHandler {
             connectionManager.add(new Connection(gameID, username, playerRole, ctx));
             LoadGameMessage message = new LoadGameMessage(gameData);
             ctx.send(gson.toJson(message));
+            //then send a notification message to all other clients letting them know this one just joined the game, either as a player or observer
         }
         catch (InvalidRequestException | UnauthorizedException | DataAccessException e){
             ErrorMessage message = new ErrorMessage("Error - The exception was: " + e.getMessage());
