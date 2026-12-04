@@ -1,5 +1,6 @@
 package websocket;
 
+import chess.ChessMove;
 import com.google.gson.Gson;
 import dataaccess.DataAccessException;
 import io.javalin.websocket.WsCloseContext;
@@ -50,6 +51,7 @@ public class WebSocketHandler {
             }
             case MAKE_MOVE -> {
                 System.out.println("Received MAKE_MOVE");
+                makeMove(ctx);
                 break;
             }
             case LEAVE -> {
@@ -90,8 +92,33 @@ public class WebSocketHandler {
             ErrorMessage message = new ErrorMessage("Error - The exception was: " + e.getMessage());
             ctx.send(gson.toJson(message));
         }
+    }
+
+    public void makeMove(WsMessageContext ctx){// public UserGameCommand(CommandType commandType, String authToken, Integer gameID, ChessMove move) {
+        UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+        String authToken = command.getAuthToken();
+        int gameID = command.getGameID();
+        ChessMove move = command.getMove();
+
+        try{
+            userService.checkAuthData(authToken);
+            AuthData userAuthData = userService.getUserData(authToken);
+            String username = userAuthData.username();
+            GameData gameData = gameService.getGame(gameID);
+
+        }
+        catch (InvalidRequestException | UnauthorizedException | DataAccessException e){
+            ErrorMessage message = new ErrorMessage("Error - The exception was: " + e.getMessage());
+            ctx.send(gson.toJson(message));
+        }
+
+
+
 
     }
+
+
+
 
 
     private Connection.PlayerRole getPlayerRole(String username, GameData game){

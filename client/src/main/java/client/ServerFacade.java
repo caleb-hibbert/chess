@@ -40,11 +40,6 @@ public class ServerFacade {
 
     public AuthData register(String username, String password, String email) throws ResponseException{
         var requestData = new RegisterRequest(username, password, email);
-//        var request = HttpRequest.newBuilder()
-//                .uri(URI.create(serverUrl + "/user"))
-//                .header("Content-Type", "application/json")
-//                .POST(HttpRequest.BodyPublisher.ofString(gson.toJson(requestData)));
-
         var request = buildRequest("POST", "/user", requestData, null);
         var response = sendRequest(request);
         return handleResponse(response, AuthData.class);

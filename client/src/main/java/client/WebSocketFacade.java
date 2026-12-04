@@ -46,7 +46,7 @@ public class WebSocketFacade extends Endpoint {
             switch (serverMessage.getServerMessageType()) {
                 case LOAD_GAME -> {
                     LoadGameMessage loadGame = gson.fromJson(message, LoadGameMessage.class);
-                    System.out.println(loadGame.returnErrorMessage());
+                    //System.out.println(loadGame.getGameData()); - for testing
                     serverMessageObserver.notify(loadGame);
                     break;
                 }
@@ -66,7 +66,7 @@ public class WebSocketFacade extends Endpoint {
         }
         catch (JsonParseException | IllegalArgumentException ex) {
             System.err.println("Invalid server message: " + ex.getMessage());
-            //throw new ResponseException(500, ex.getMessage()); or this?
+            //TODO - throw new ResponseException(500, ex.getMessage()); or this? ^
         }
     }
 

@@ -1,5 +1,6 @@
 package ui;
 import chess.ChessBoard;
+import chess.ChessGame;
 import chess.ChessPiece;
 import chess.ChessPosition;
 import client.ServerFacade;
@@ -194,8 +195,9 @@ public class ClientUI {
         assertSignedIn();
         List<GameData> listOfGames = facade.getGames(authData.authToken());
         try{
+            //GameData selectedGame = listOfGames.get(gameListID - 1);
             facade.joinGame(authData.authToken(), playerColor, listOfGames.get(gameListID-1).gameID());
-            connectToGame(listOfGames.get(gameListID-1).gameID());//TODO - check this
+            connectToGame(listOfGames.get(gameListID-1).gameID());
 
         }
         catch(IndexOutOfBoundsException exception){
@@ -203,7 +205,7 @@ public class ClientUI {
                     "The game you tried to join (%d) doesn't exist." +
                             " Valid game numbers currently range from 1 to %d", gameListID, listOfGames.size());
         }
-        printBoard(playerColor, gameListID);
+        //printBoard(playerColor, gameListID); - not printing here anymore since loadgame will handle it
         return String.format("Joined the game %s on the %s team", listOfGames.get((gameListID-1)).gameName(), playerColor);
     }
 
@@ -222,7 +224,7 @@ public class ClientUI {
                     "The game you tried to observe (%d) doesn't exist." +
                             " Valid game numbers currently range from 1 to %d", gameListID, listOfGames.size());
         }
-        printBoard("WHITE", gameListID);
+        printBoard("WHITE", gameListID);//TODO - have loadgame handle printing
         return String.format("Now observing the game %s", listOfGames.get((gameListID-1)).gameName());
     }
 
@@ -261,6 +263,7 @@ public class ClientUI {
 
 
     void printBoard(String teamColor, int gameListID){
+        teamColor = teamColor.toUpperCase();
         System.out.print(SET_TEXT_COLOR_BLACK);
         List<GameData> listOfGames = new ArrayList<>();
         try{
@@ -271,6 +274,24 @@ public class ClientUI {
             System.out.println("Unable to print the requested game, make sure the list ID you selected was valid and formatted properly");
         }
         ChessBoard board = listOfGames.get(gameListID-1).game().getBoard();
+        printTopOrBottomRow(teamColor);
+        printBoardMainRows(teamColor, board);
+        printTopOrBottomRow(teamColor);
+        System.out.print(RESET_TEXT_COLOR);
+    }
+
+    void printBoardGivenBoard(String teamColor, ChessBoard board){//FIXME - change original class above to this?
+        teamColor = teamColor.toUpperCase();
+        System.out.print(SET_TEXT_COLOR_BLACK);
+        List<GameData> listOfGames = new ArrayList<>();
+        try{
+            listOfGames = facade.getGames(authData.authToken());
+        }
+        catch (ResponseException ex){
+            System.out.print(RESET_TEXT_COLOR);
+            System.out.println("Unable to print the requested game, make sure the list ID you selected was valid and formatted properly");
+        }
+        //ChessBoard board = listOfGames.get(gameListID-1).game().getBoard();
         printTopOrBottomRow(teamColor);
         printBoardMainRows(teamColor, board);
         printTopOrBottomRow(teamColor);
@@ -411,7 +432,21 @@ public class ClientUI {
         switch (message.getServerMessageType()) {
             case LOAD_GAME -> {
                 LoadGameMessage loadGameMessage = (LoadGameMessage) message;
-                //TODO - still need to update current game + redraw board
+                GameData gameData = loadGameMessage.getGameData();
+                ChessGame chessGame = gameData.game();
+                String playerColor;
+
+                if (authData.username().equals(gameData.whiteUsername())){
+                    playerColor = "WHITE";
+                }
+                else if (authData.username().equals(gameData.blackUsername())) {
+                    playerColor = "BLACK";
+                }
+                else{
+                    playerColor = "WHITE";
+                }
+                printBoardGivenBoard(playerColor, chessGame.getBoard());
+
             }
             case ERROR -> {
                 ErrorMessage errorMessage = (ErrorMessage) message;
@@ -429,7 +464,7 @@ public class ClientUI {
     private void connectToGame(int gameID) throws ResponseException {//do we want to check for old connections and close them?
         webSocketFacade = new WebSocketFacade(facade.getServerUrl(), this::handleServerMessage);//TODO- ps feeds in a notificationObserver obect for second parameter, would that work better?
         webSocketFacade.connect(authData.authToken(), gameID);
-    }
+    }//creates WS connection to server, sends CONNECT command
 
 
 

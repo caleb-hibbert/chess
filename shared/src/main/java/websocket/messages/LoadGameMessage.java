@@ -11,7 +11,7 @@ public class LoadGameMessage extends ServerMessage {
         this.gameData = game;
     }
 
-    public GameData returnErrorMessage(){
+    public GameData getGameData(){
         return gameData;
     }
 
