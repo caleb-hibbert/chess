@@ -33,7 +33,7 @@ public class ConnectionManager {
 
     public void broadcastAll(int gameID, NotificationMessage notificationMessage) {
         broadcastAll(gameID, null, notificationMessage);
-    }
+    }//calls below version of broadcastAll in a way to message everyone with no exclusions
 
 
     public void broadcastAll(int gameID, Connection excludeConnection, NotificationMessage notificationMessage) {
@@ -41,7 +41,7 @@ public class ConnectionManager {
         Set<Connection> connections = chessGameConnectionMap.get(gameID);
 
         if (connections == null){
-            return;// double check this
+            return;
         }
 
         for (Connection connection : connections) {

@@ -81,7 +81,7 @@ public class WebSocketHandler {
             String username = userAuthData.username();
             GameData gameData = gameService.getGame(gameID);
             websocket.Connection.PlayerRole playerRole = getPlayerRole(username, gameData);
-            connectionManager.add(new Connection(gameID, username, playerRole, ctx));
+            connectionManager.add(new Connection(gameID, username, playerRole, ctx, ctx.session));// added ctx.session as last field, is that right?
             LoadGameMessage message = new LoadGameMessage(gameData);
             ctx.send(gson.toJson(message));
             //then send a notification message to all other clients letting them know this one just joined the game, either as a player or observer
