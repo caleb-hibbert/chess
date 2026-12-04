@@ -411,7 +411,7 @@ public class ClientUI {
         switch (message.getServerMessageType()) {
             case LOAD_GAME -> {
                 LoadGameMessage loadGameMessage = (LoadGameMessage) message;
-                //still need to update current game + redraw board
+                //TODO - still need to update current game + redraw board
             }
             case ERROR -> {
                 ErrorMessage errorMessage = (ErrorMessage) message;
@@ -427,10 +427,7 @@ public class ClientUI {
 
 
     private void connectToGame(int gameID) throws ResponseException {//do we want to check for old connections and close them?
-        webSocketFacade = new WebSocketFacade(
-                facade.getServerUrl(),
-                this::handleServerMessage
-        );
+        webSocketFacade = new WebSocketFacade(facade.getServerUrl(), this::handleServerMessage);//TODO- ps feeds in a notificationObserver obect for second parameter, would that work better?
         webSocketFacade.connect(authData.authToken(), gameID);
     }
 
