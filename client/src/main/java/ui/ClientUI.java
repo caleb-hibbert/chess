@@ -4,9 +4,14 @@ import chess.ChessPiece;
 import chess.ChessPosition;
 import client.ServerFacade;
 import client.State;
+import client.WebSocketFacade;
 import exception.ResponseException;
 import model.AuthData;
 import model.GameData;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
 import java.util.*;
 
@@ -21,9 +26,10 @@ public class ClientUI {
     private String username = null;
     private AuthData authData;
     public static final String RESET_TEXT_COLOR_DEFAULT = "\u001B[0m";
+    private WebSocketFacade webSocketFacade;;
 
 
-    public ClientUI(ServerFacade facade){
+    public ClientUI(ServerFacade facade) {
         this.facade = facade;
     }
 
@@ -189,6 +195,8 @@ public class ClientUI {
         List<GameData> listOfGames = facade.getGames(authData.authToken());
         try{
             facade.joinGame(authData.authToken(), playerColor, listOfGames.get(gameListID-1).gameID());
+            connectToGame(listOfGames.get(gameListID-1).gameID());//TODO - check this
+
         }
         catch(IndexOutOfBoundsException exception){
             return String.format(
@@ -198,6 +206,8 @@ public class ClientUI {
         printBoard(playerColor, gameListID);
         return String.format("Joined the game %s on the %s team", listOfGames.get((gameListID-1)).gameName(), playerColor);
     }
+
+
 
 
     public String observeGame(int gameListID) throws ResponseException{
@@ -395,6 +405,35 @@ public class ClientUI {
             throw new ResponseException(403, "You need to log out before performing that operation");
         }
     }
+
+
+    private void handleServerMessage(ServerMessage message) {
+        switch (message.getServerMessageType()) {
+            case LOAD_GAME -> {
+                LoadGameMessage loadGameMessage = (LoadGameMessage) message;
+                //still need to update current game + redraw board
+            }
+            case ERROR -> {
+                ErrorMessage errorMessage = (ErrorMessage) message;
+                System.out.println(errorMessage.returnErrorMessage());
+            }
+            case NOTIFICATION -> {
+                NotificationMessage notificationMessage = (NotificationMessage) message;
+                System.out.println(notificationMessage.returnNotificationMessage());
+            }
+        }
+    }
+
+
+
+    private void connectToGame(int gameID) throws ResponseException {//do we want to check for old connections and close them?
+        webSocketFacade = new WebSocketFacade(
+                facade.getServerUrl(),
+                this::handleServerMessage
+        );
+        webSocketFacade.connect(authData.authToken(), gameID);
+    }
+
 
 
 

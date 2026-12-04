@@ -33,6 +33,10 @@ public class ServerFacade {
             this.gson = new Gson();
     }
 
+    public String getServerUrl() {
+        return serverUrl;
+    }
+
 
     public AuthData register(String username, String password, String email) throws ResponseException{
         var requestData = new RegisterRequest(username, password, email);
