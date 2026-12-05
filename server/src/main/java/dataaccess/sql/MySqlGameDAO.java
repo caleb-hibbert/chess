@@ -123,7 +123,7 @@ public class MySqlGameDAO implements GameDAO {
             }
         }
         catch (SQLException ex){
-            throw new DataAccessException("Error: Unable to retrieve auth token", ex);
+            throw new DataAccessException("Error: Unable to update game", ex);
         }
 
 

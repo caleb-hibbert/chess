@@ -7,6 +7,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import com.google.gson.Gson;
 import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
+import org.eclipse.jetty.websocket.api.Session;
 
 
 public class ConnectionManager {
@@ -31,13 +33,27 @@ public class ConnectionManager {
     }
 
 
-    public void broadcastAll(int gameID, NotificationMessage notificationMessage) {
-        broadcastAll(gameID, null, notificationMessage);
+    public Connection getConnection(Session session){
+        for (Set<Connection> connectionSet : chessGameConnectionMap.values()) {
+            for (Connection connection : connectionSet) {
+                if (connection.getSession().equals(session)) {
+                    return connection;
+                }
+            }
+        }
+        return null;
+    }
+
+
+
+
+    public void broadcastAll(int gameID, ServerMessage serverMessage) {
+        broadcastAll(gameID, null, serverMessage);
     }//calls below version of broadcastAll in a way to message everyone with no exclusions
 
 
-    public void broadcastAll(int gameID, Connection excludeConnection, NotificationMessage notificationMessage) {
-        String message = gson.toJson(notificationMessage);
+    public void broadcastAll(int gameID, Connection excludeConnection, ServerMessage serverMessage) {
+        String message = gson.toJson(serverMessage);
         Set<Connection> connections = chessGameConnectionMap.get(gameID);
 
         if (connections == null){

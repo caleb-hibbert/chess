@@ -105,6 +105,10 @@ public class  GameService {
     }
 
 
+    public void updateGame(GameData gameData) throws DataAccessException {
+        gameDAO.updateGame(gameData);
+    }
+
     public void clear() throws DataAccessException{
         gameDAO.clear();
     }

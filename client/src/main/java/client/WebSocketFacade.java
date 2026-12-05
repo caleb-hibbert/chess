@@ -20,7 +20,7 @@ import websocket.messages.ServerMessage;
 
 
 public class WebSocketFacade extends Endpoint {
-    Session session;
+    private Session session;
     ServerMessageObserver serverMessageObserver;
 
     public WebSocketFacade(String url, ServerMessageObserver serverMessageObserver) throws ResponseException {// second parameter accepts anything that implements NotificationObserver
@@ -52,7 +52,7 @@ public class WebSocketFacade extends Endpoint {
                 }
                 case ERROR -> {
                     ErrorMessage error = gson.fromJson(message, ErrorMessage.class);
-                    System.out.println(error.returnErrorMessage());
+                    //System.out.println(error.returnErrorMessage());
                     serverMessageObserver.notify(error);
                     break;
                 }
@@ -99,6 +99,11 @@ public class WebSocketFacade extends Endpoint {
 
     private void sendCommand(UserGameCommand command) throws ResponseException {
         Gson gson = new Gson();
+
+        if (session == null || !session.isOpen()) {
+            throw new ResponseException(500, "Error - WebSocket is not connected");
+        }
+
         try {
             session.getBasicRemote().sendText(gson.toJson(command));
         } catch (IOException ex) {
@@ -122,9 +127,6 @@ public class WebSocketFacade extends Endpoint {
     public boolean isOpen() {
         return session.isOpen();
     }
-
-
-
 
 
 

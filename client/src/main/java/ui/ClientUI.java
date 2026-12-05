@@ -1,8 +1,5 @@
 package ui;
-import chess.ChessBoard;
-import chess.ChessGame;
-import chess.ChessPiece;
-import chess.ChessPosition;
+import chess.*;
 import client.ServerFacade;
 import client.State;
 import client.WebSocketFacade;
@@ -26,8 +23,9 @@ public class ClientUI {
     private State state = State.SIGNEDOUT;
     private String username = null;
     private AuthData authData;
+    private int currentGameID = -1;
     public static final String RESET_TEXT_COLOR_DEFAULT = "\u001B[0m";
-    private WebSocketFacade webSocketFacade;;
+    private WebSocketFacade webSocketFacade;
 
 
     public ClientUI(ServerFacade facade) {
@@ -125,6 +123,16 @@ public class ClientUI {
                     }
                     yield observeGame(Integer.parseInt(params[0]));
                 }
+                case "testmove" -> {
+                    System.out.println("testmove case start reached");
+                    if (webSocketFacade == null || currentGameID == -1) {
+                        yield "You must join or observe a game first.";
+                    }
+
+                    ChessMove move = new ChessMove(new ChessPosition(2, 5), new ChessPosition(4, 5), null );
+                    webSocketFacade.makeMove(authData.authToken(), currentGameID, move);
+                    yield "sent test move";
+                }//todo - see if websocketfacade methods should return strings, or jsut print them? What will this switch case return then?
 
                 case "help" -> help();
                 case "quit" -> "quit";
@@ -148,8 +156,6 @@ public class ClientUI {
     }
 
 
-
-
     public String login(String username, String password) throws ResponseException {
         assertSignedOut();
         this.authData = facade.login(username, password);
@@ -164,7 +170,15 @@ public class ClientUI {
         assertSignedIn();
         facade.logout(authData.authToken());
         state = State.SIGNEDOUT;
-        return String.format("%s has logged out", username);
+        currentGameID = -1;
+        authData = null;
+        String tempUsername = username;
+        username = null;
+        if (webSocketFacade != null) {
+            webSocketFacade.close();
+            webSocketFacade = null;
+        }
+        return String.format("%s has logged out", tempUsername);
     }
 
 
@@ -195,9 +209,10 @@ public class ClientUI {
         assertSignedIn();
         List<GameData> listOfGames = facade.getGames(authData.authToken());
         try{
-            //GameData selectedGame = listOfGames.get(gameListID - 1);
-            facade.joinGame(authData.authToken(), playerColor, listOfGames.get(gameListID-1).gameID());
-            connectToGame(listOfGames.get(gameListID-1).gameID());
+            GameData selectedGame = listOfGames.get(gameListID - 1);
+
+            facade.joinGame(authData.authToken(), playerColor, selectedGame.gameID());
+            connectToGame(selectedGame.gameID());
 
         }
         catch(IndexOutOfBoundsException exception){
@@ -205,7 +220,7 @@ public class ClientUI {
                     "The game you tried to join (%d) doesn't exist." +
                             " Valid game numbers currently range from 1 to %d", gameListID, listOfGames.size());
         }
-        //printBoard(playerColor, gameListID); - not printing here anymore since loadgame will handle it
+        //not printing here anymore since loadgame will handle it
         return String.format("Joined the game %s on the %s team", listOfGames.get((gameListID-1)).gameName(), playerColor);
     }
 
@@ -215,8 +230,10 @@ public class ClientUI {
     public String observeGame(int gameListID) throws ResponseException{
         assertSignedIn();
         List<GameData> listOfGames = facade.getGames(authData.authToken());
+        GameData selectedGame = listOfGames.get(gameListID - 1);
         try{
-            facade.observeGame(authData.authToken(), listOfGames.get(gameListID-1).gameID());
+            //facade.observeGame(authData.authToken(), listOfGames.get(gameListID-1).gameID());
+            connectToGame(selectedGame.gameID());
 
         }
         catch (IndexOutOfBoundsException exception){
@@ -224,8 +241,8 @@ public class ClientUI {
                     "The game you tried to observe (%d) doesn't exist." +
                             " Valid game numbers currently range from 1 to %d", gameListID, listOfGames.size());
         }
-        printBoard("WHITE", gameListID);//TODO - have loadgame handle printing
-        return String.format("Now observing the game %s", listOfGames.get((gameListID-1)).gameName());
+
+        return String.format("Now observing the game %s", selectedGame.gameName());
     }
 
 
@@ -282,15 +299,16 @@ public class ClientUI {
 
     void printBoardGivenBoard(String teamColor, ChessBoard board){//FIXME - change original class above to this?
         teamColor = teamColor.toUpperCase();
+        System.out.println("\n");
         System.out.print(SET_TEXT_COLOR_BLACK);
-        List<GameData> listOfGames = new ArrayList<>();
-        try{
-            listOfGames = facade.getGames(authData.authToken());
-        }
-        catch (ResponseException ex){
-            System.out.print(RESET_TEXT_COLOR);
-            System.out.println("Unable to print the requested game, make sure the list ID you selected was valid and formatted properly");
-        }
+//        List<GameData> listOfGames = new ArrayList<>();
+//        try{
+//            listOfGames = facade.getGames(authData.authToken());
+//        }
+//        catch (ResponseException ex){
+//            System.out.print(RESET_TEXT_COLOR);
+//            System.out.println("Error - Unable to print the requested game, make sure the list ID you selected was valid and formatted properly");
+//        }
         //ChessBoard board = listOfGames.get(gameListID-1).game().getBoard();
         printTopOrBottomRow(teamColor);
         printBoardMainRows(teamColor, board);
@@ -461,8 +479,13 @@ public class ClientUI {
 
 
 
-    private void connectToGame(int gameID) throws ResponseException {//do we want to check for old connections and close them?
-        webSocketFacade = new WebSocketFacade(facade.getServerUrl(), this::handleServerMessage);//TODO- ps feeds in a notificationObserver obect for second parameter, would that work better?
+    private void connectToGame(int gameID) throws ResponseException {
+        if (webSocketFacade != null) {//send LEAVE first?
+            webSocketFacade.close();
+            webSocketFacade = null;
+        }//checking for old connections and close them ^
+        currentGameID = gameID;
+        webSocketFacade = new WebSocketFacade(facade.getServerUrl(), this::handleServerMessage);
         webSocketFacade.connect(authData.authToken(), gameID);
     }//creates WS connection to server, sends CONNECT command
 

@@ -1,6 +1,8 @@
 package websocket;
 
+import chess.ChessGame;
 import chess.ChessMove;
+import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import dataaccess.DataAccessException;
 import io.javalin.websocket.WsCloseContext;
@@ -16,6 +18,7 @@ import service.UserService;
 import service.GameService;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
+import org.eclipse.jetty.websocket.api.Session;
 
 
 public class WebSocketHandler {
@@ -45,6 +48,7 @@ public class WebSocketHandler {
         //wsMessageContext.send(wsMessageContext.message());
 
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+        System.out.println("Command type: " + command.getCommandType());
         switch (command.getCommandType()){
             case CONNECT -> {
                 connect(ctx);
@@ -84,9 +88,14 @@ public class WebSocketHandler {
             GameData gameData = gameService.getGame(gameID);
             websocket.Connection.PlayerRole playerRole = getPlayerRole(username, gameData);
             connectionManager.add(new Connection(gameID, username, playerRole, ctx, ctx.session));// added ctx.session as last field, is that right?
+
+            System.out.println("NEW CONNECTION");
+            System.out.println("Username: " + username);
+            System.out.println("Session: " + ctx.session);
+
             LoadGameMessage message = new LoadGameMessage(gameData);
             ctx.send(gson.toJson(message));
-            //then send a notification message to all other clients letting them know this one just joined the game, either as a player or observer
+            //TODO - then send a notification message to all other clients letting them know this one just joined the game, either as a player or observer
         }
         catch (InvalidRequestException | UnauthorizedException | DataAccessException e){
             ErrorMessage message = new ErrorMessage("Error - The exception was: " + e.getMessage());
@@ -104,17 +113,69 @@ public class WebSocketHandler {
             userService.checkAuthData(authToken);
             AuthData userAuthData = userService.getUserData(authToken);
             String username = userAuthData.username();
+            Connection connection = connectionManager.getConnection(ctx.session);
+            if (connection == null) {
+                throw new UnauthorizedException("Error - No active game connection found");
+            }
+
             GameData gameData = gameService.getGame(gameID);
+            ChessGame chessGame = gameData.game();
+
+
+            if (connection.gameID != gameID) {
+                throw new UnauthorizedException("Error - You are not connected to this game");
+            }
+            if (!connection.username.equals(username)) {
+                throw new UnauthorizedException("Error - User does not match this connection");
+            }
+
+            if (connection.playerRole == Connection.PlayerRole.OBSERVER){
+                throw new UnauthorizedException("Error - Observers cannot make moves on behalf of either team");
+            }
+
+            if (connection.playerRole == Connection.PlayerRole.WHITE && !username.equals(gameData.whiteUsername())) {
+                throw new UnauthorizedException("Error - You are not the White player and cannot make moves on their behalf");
+            }
+
+            if (connection.playerRole == Connection.PlayerRole.BLACK && !username.equals(gameData.blackUsername())) {
+                throw new UnauthorizedException("You are not the Black player and cannot make moves on their behalf");
+            }
+
+
+
+            if (connection.playerRole == Connection.PlayerRole.WHITE && chessGame.getTeamTurn() != ChessGame.TeamColor.WHITE) {
+                throw new UnauthorizedException("It is not White's turn");
+            }
+            if (connection.playerRole == Connection.PlayerRole.BLACK && chessGame.getTeamTurn() != ChessGame.TeamColor.BLACK) {
+                throw new UnauthorizedException("It is not Black's turn");
+            }
+
+
+
+
+            if (move == null) {
+                throw new InvalidRequestException("Error - No move was provided");
+            }
+
+
+
+            chessGame.makeMove(move);
+            gameService.updateGame(gameData);
+            connectionManager.broadcastAll(gameID, new LoadGameMessage(gameData));
 
         }
-        catch (InvalidRequestException | UnauthorizedException | DataAccessException e){
+        catch (InvalidRequestException | UnauthorizedException | DataAccessException | InvalidMoveException e) {
             ErrorMessage message = new ErrorMessage("Error - The exception was: " + e.getMessage());
             ctx.send(gson.toJson(message));
         }
+    }
 
+    private void leave(Session session) {
+        Connection connection = connectionManager.getConnection(session);
 
-
-
+        if (connection != null) {
+            connectionManager.remove(connection);
+        }
     }
 
 
@@ -138,6 +199,8 @@ public class WebSocketHandler {
 
 
     public void onClose(WsCloseContext wsCloseContext) {
+        Connection connection = connectionManager.getConnection(wsCloseContext.session);
+        leave(wsCloseContext.session);
         System.out.println("Websocket closed");
 
     }

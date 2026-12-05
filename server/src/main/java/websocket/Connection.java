@@ -30,6 +30,10 @@ public class Connection {
         this.session = session;
     }
 
+    public Session getSession() {
+        return session;
+    }
+
 
     public boolean isOpen() {
         return session.isOpen();
