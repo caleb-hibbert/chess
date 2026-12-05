@@ -19,6 +19,7 @@ import service.GameService;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import org.eclipse.jetty.websocket.api.Session;
+import websocket.messages.NotificationMessage;
 
 
 public class WebSocketHandler {
@@ -87,7 +88,8 @@ public class WebSocketHandler {
             String username = userAuthData.username();
             GameData gameData = gameService.getGame(gameID);
             websocket.Connection.PlayerRole playerRole = getPlayerRole(username, gameData);
-            connectionManager.add(new Connection(gameID, username, playerRole, ctx, ctx.session));// added ctx.session as last field, is that right?
+            Connection connection = new Connection(gameID, username, playerRole, ctx, ctx.session);// added ctx.session as last field, is that right?
+            connectionManager.add(connection);
 
             System.out.println("NEW CONNECTION");
             System.out.println("Username: " + username);
@@ -95,6 +97,14 @@ public class WebSocketHandler {
 
             LoadGameMessage message = new LoadGameMessage(gameData);
             ctx.send(gson.toJson(message));
+            String notificationMessage = switch (playerRole) {
+                case WHITE -> username + " joined as White";
+                case BLACK -> username + " joined as Black";
+                case OBSERVER -> username + " joined as an observer";
+            };
+
+            connectionManager.broadcastAll(gameID, connection, new NotificationMessage(notificationMessage));
+
             //TODO - then send a notification message to all other clients letting them know this one just joined the game, either as a player or observer
         }
         catch (InvalidRequestException | UnauthorizedException | DataAccessException e){
@@ -158,10 +168,15 @@ public class WebSocketHandler {
             }
 
 
-
             chessGame.makeMove(move);
             gameService.updateGame(gameData);
             connectionManager.broadcastAll(gameID, new LoadGameMessage(gameData));
+            NotificationMessage notificationMessage = new NotificationMessage (username + " moved " + move.getStartPosition() + " to " + move.getEndPosition());
+            connectionManager.broadcastAll(gameID, connection, notificationMessage);
+            //FIXME - include letters in move position broadcasts, not just numbers
+
+
+
 
         }
         catch (InvalidRequestException | UnauthorizedException | DataAccessException | InvalidMoveException e) {

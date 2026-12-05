@@ -46,19 +46,16 @@ public class WebSocketFacade extends Endpoint {
             switch (serverMessage.getServerMessageType()) {
                 case LOAD_GAME -> {
                     LoadGameMessage loadGame = gson.fromJson(message, LoadGameMessage.class);
-                    //System.out.println(loadGame.getGameData()); - for testing
                     serverMessageObserver.notify(loadGame);
                     break;
                 }
                 case ERROR -> {
                     ErrorMessage error = gson.fromJson(message, ErrorMessage.class);
-                    //System.out.println(error.returnErrorMessage());
                     serverMessageObserver.notify(error);
                     break;
                 }
                 case NOTIFICATION -> {
                     NotificationMessage notification = gson.fromJson(message, NotificationMessage.class);
-                    System.out.println(notification.returnNotificationMessage());
                     serverMessageObserver.notify(notification);
                     break;
                 }

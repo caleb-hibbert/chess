@@ -124,15 +124,14 @@ public class ClientUI {
                     yield observeGame(Integer.parseInt(params[0]));
                 }
                 case "testmove" -> {
-                    System.out.println("testmove case start reached");
                     if (webSocketFacade == null || currentGameID == -1) {
                         yield "You must join or observe a game first.";
                     }
 
                     ChessMove move = new ChessMove(new ChessPosition(2, 5), new ChessPosition(4, 5), null );
                     webSocketFacade.makeMove(authData.authToken(), currentGameID, move);
-                    yield "sent test move";
-                }//todo - see if websocketfacade methods should return strings, or jsut print them? What will this switch case return then?
+                    yield "Move submitted";
+                }
 
                 case "help" -> help();
                 case "quit" -> "quit";
@@ -263,11 +262,16 @@ public class ClientUI {
                 Create <GAME_NAME> - Create a new chess game
                 Join <WHITE|BLACK> <GAME_LIST_NUMBER> - Join a specific chess game
                 Observe <GAME_LIST_NUMBER> - Observe a specific chess game
+                Move <START_POSITION END_POSITION> - Move a piece from one square to another
+                Draw - Redraws the chess board
+                Highlight <PIECE_POSITION> - Highlights all legal moves for the selected piece
+                Leave - Removes you from the game, opening your spot for another player
+                Resign - Upon confirmation, forfeits the game
                 Help - Get help with possible commands
                 Quit - Quit the chess program
                 
                 Select an option:
-                """;
+                """;//TODO - finish adding move through resign
     }
 
     public String clear() throws ResponseException {// For testing, should this be removed later?
@@ -279,37 +283,11 @@ public class ClientUI {
     }
 
 
-    void printBoard(String teamColor, int gameListID){
-        teamColor = teamColor.toUpperCase();
-        System.out.print(SET_TEXT_COLOR_BLACK);
-        List<GameData> listOfGames = new ArrayList<>();
-        try{
-            listOfGames = facade.getGames(authData.authToken());
-        }
-        catch (ResponseException ex){
-            System.out.print(RESET_TEXT_COLOR);
-            System.out.println("Unable to print the requested game, make sure the list ID you selected was valid and formatted properly");
-        }
-        ChessBoard board = listOfGames.get(gameListID-1).game().getBoard();
-        printTopOrBottomRow(teamColor);
-        printBoardMainRows(teamColor, board);
-        printTopOrBottomRow(teamColor);
-        System.out.print(RESET_TEXT_COLOR);
-    }
-
-    void printBoardGivenBoard(String teamColor, ChessBoard board){//FIXME - change original class above to this?
+    void printBoard(String teamColor, ChessBoard board){
         teamColor = teamColor.toUpperCase();
         System.out.println("\n");
         System.out.print(SET_TEXT_COLOR_BLACK);
-//        List<GameData> listOfGames = new ArrayList<>();
-//        try{
-//            listOfGames = facade.getGames(authData.authToken());
-//        }
-//        catch (ResponseException ex){
-//            System.out.print(RESET_TEXT_COLOR);
-//            System.out.println("Error - Unable to print the requested game, make sure the list ID you selected was valid and formatted properly");
-//        }
-        //ChessBoard board = listOfGames.get(gameListID-1).game().getBoard();
+
         printTopOrBottomRow(teamColor);
         printBoardMainRows(teamColor, board);
         printTopOrBottomRow(teamColor);
@@ -463,7 +441,7 @@ public class ClientUI {
                 else{
                     playerColor = "WHITE";
                 }
-                printBoardGivenBoard(playerColor, chessGame.getBoard());
+                printBoard(playerColor, chessGame.getBoard());
 
             }
             case ERROR -> {
@@ -472,7 +450,7 @@ public class ClientUI {
             }
             case NOTIFICATION -> {
                 NotificationMessage notificationMessage = (NotificationMessage) message;
-                System.out.println(notificationMessage.returnNotificationMessage());
+                System.out.println("\n" + notificationMessage.returnNotificationMessage());
             }
         }
     }
