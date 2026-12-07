@@ -42,17 +42,11 @@ public class ClientCommandHandler {
                 case "draw" -> handleDraw(params);
                 case "highlight" -> handleHighlight(params);
                 case "resign" -> handleResign(params);
-                case "help" -> client.help();
+                case "help" -> HelpMessage.getHelpMessage(client.getState());
                 case "quit" -> "quit";
                 case "clear" -> client.clear();
-                default -> client.help();
+                default -> HelpMessage.getHelpMessage(client.getState());
             };
-
-
-
-
-
-
         }
         catch (ResponseException e){
             return e.getMessage();
@@ -185,14 +179,45 @@ public class ClientCommandHandler {
         return "Board reprinted";
     }
 
-    private String handleLiaast(String[] params) throws ResponseException{
-
+    private String handleHighlight(String[] params) throws ResponseException{
+        if (params.length != 1){
+            return "Incorrect number of arguments entered for Highlight - use the format \"Highlight <PIECE_POSITION>\"";
+        }
+        return client.highlightMoves(client.validatePositionFormat(params[0]));
 
     }
 
-    private String handleLiasat(String[] params) throws ResponseException{
+    private String handleResign(String[] params) throws ResponseException{
+        if (params.length != 0){
+            return "Incorrect number of arguments entered for Resign - use the format \"Resign\"";
+        }
 
 
+        if (!client.userHasActiveGame()){
+            return "You must be in a game to resign";
+        }
+
+            waitingForResignationConfirmation = true;
+            return "Confirm your resigniation with Yes or No";
+    }
+
+
+
+    private String handleResignation(String input) throws ResponseException {
+        if (input.equalsIgnoreCase("yes")) {
+            waitingForResignationConfirmation = false;
+
+            client.resignCurrentGame();
+
+            return "Resignation submitted.";
+        }
+
+        if (input.equalsIgnoreCase("no")) {
+            waitingForResignationConfirmation = false;
+            return "Resignation cancelled.";
+        }
+
+        return "Enter yes or no to confirm or cancel your resignation.";
     }
 
 
