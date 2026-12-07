@@ -80,13 +80,13 @@ public class WebSocketFacade extends Endpoint {
     }
 
 
-    public void resign(String authToken, int gameID) throws ResponseException{
-        UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, gameID);
+    public void leave(String authToken, int gameID) throws ResponseException{
+        UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, gameID);
         sendCommand(command);
     }
 
-    public void leave(String authToken, int gameID) throws ResponseException{
-        UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, gameID);
+    public void resign(String authToken, int gameID) throws ResponseException{
+        UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, gameID);
         sendCommand(command);
     }
 

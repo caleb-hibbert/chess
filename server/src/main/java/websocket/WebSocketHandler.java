@@ -68,6 +68,7 @@ public class WebSocketHandler {
             }
             case RESIGN -> {
                 System.out.println("Received RESIGN");
+                resign(ctx);
                 break;
             }
             default -> {
@@ -114,6 +115,61 @@ public class WebSocketHandler {
         }
     }
 
+    private void resign(WsMessageContext ctx){
+        UserGameCommand command = gson.fromJson(ctx.message(), UserGameCommand.class);
+        String authToken = command.getAuthToken();
+        int gameID = command.getGameID();
+
+
+        try{
+            userService.checkAuthData(authToken);
+            AuthData userAuthData = userService.getUserData(authToken);
+            String username = userAuthData.username();
+            GameData gameData = gameService.getGame(gameID);
+            ChessGame chessGame = gameData.game();
+            ChessGame.TeamColor winner;
+
+            Connection connection = connectionManager.getConnection(ctx.session);
+            if (connection == null) {
+                throw new UnauthorizedException("No active game connection found");
+            }
+
+            if (connection.gameID != gameID) {
+                throw new UnauthorizedException("You are not connected to this game");
+            }
+
+            if (!connection.username.equals(username)) {
+                throw new UnauthorizedException("User does not match this connection");
+            }
+
+            if (connection.playerRole == Connection.PlayerRole.OBSERVER){
+                throw new UnauthorizedException("Observers cannot resign. They can stop watching the game with the \"Leave\" command");
+            }
+
+
+            if (chessGame.getTeamTurn() == ChessGame.TeamColor.WHITE){// if white FF's, black wins, and vice versa
+                winner = ChessGame.TeamColor.BLACK;
+            }
+            else{
+                winner = ChessGame.TeamColor.WHITE;
+            }
+
+            connectionManager.broadcastAll(gameID, new NotificationMessage(username + " resigned, leaving " + winner + " as the winner!"));
+            chessGame.setGameOver();
+            gameService.updateGame(gameData);
+
+
+
+
+        }
+        catch (InvalidRequestException | UnauthorizedException | DataAccessException e) {
+            ErrorMessage message = new ErrorMessage("Error - The exception was: " + e.getMessage());
+            ctx.send(gson.toJson(message));
+        }
+    }
+
+
+
     public void makeMove(WsMessageContext ctx){// public UserGameCommand(CommandType commandType, String authToken, Integer gameID, ChessMove move) {
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
         String authToken = command.getAuthToken();
@@ -133,7 +189,6 @@ public class WebSocketHandler {
             GameData gameData = gameService.getGame(gameID);
             ChessGame chessGame = gameData.game();
 
-            System.out.println("About to check if the game is over - current status is: " + chessGame.isGameOver());
             if (chessGame.isGameOver()){
                 throw new UnauthorizedException("Unable to make further moves, this game has ended");
             }
@@ -265,6 +320,8 @@ public class WebSocketHandler {
             }
         }
     }
+
+
 
 
 

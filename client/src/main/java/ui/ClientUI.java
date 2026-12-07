@@ -27,6 +27,7 @@ public class ClientUI {
     private int currentGameID = -1;
     ChessGame.TeamColor currentTeamColor;
     private ChessGame currentGame;
+    private boolean waitingForResignationConfirmation = false;
     public static final String RESET_TEXT_COLOR_DEFAULT = "\u001B[0m";
     private WebSocketFacade webSocketFacade;
 
@@ -48,6 +49,7 @@ public class ClientUI {
 
             try{
                 result = eval(input);
+
                 System.out.print(result);
             }
             catch (Throwable e){
@@ -60,6 +62,25 @@ public class ClientUI {
 
 
     public String eval(String input){
+        try{
+            if (waitingForResignationConfirmation){
+                waitingForResignationConfirmation = false;
+                if (input.toLowerCase().equals("yes")){
+                    webSocketFacade.resign(authData.authToken(), currentGameID);
+                    System.out.println("Resignation Submitted");
+                }
+                else if (input.toLowerCase().equals("no")){
+                    System.out.println("Resignation cancelled");
+                }
+                else{
+                    System.out.println("Enter Yes or No to confirm or cancel your resignation from this game");
+                }
+            }
+        }
+        catch (ResponseException e){
+            return e.getMessage();
+        }
+
         try{
             String[] tokens = input.toLowerCase().split(" ");
             String operation;
@@ -192,6 +213,23 @@ public class ClientUI {
                         yield e.getMessage();
                     }
                 }
+                case "resign" ->{
+                    if (params.length != 0){
+                        yield "Incorrect number of arguments entered for Resign - use the format \"Resign\"";
+                    }
+                    try{
+                        assertSignedIn();
+                        if (currentGame == null){
+                            yield ("You aren't currently in a game");//TODO - make sure observers can't call this
+                        }
+                        waitingForResignationConfirmation = true;
+                        yield "Confirm your resigniation with Yes or No";
+                    }
+                    catch (Exception e){
+                        yield e.getMessage();
+                    }
+                }
+                case "yes" -> "";
 
 
 
@@ -290,6 +328,9 @@ public class ClientUI {
         authData = null;
         String tempUsername = username;
         username = null;
+        currentTeamColor = null;
+        currentGame = null;
+        waitingForResignationConfirmation = false;
         if (webSocketFacade != null) {
             webSocketFacade.close();
             webSocketFacade = null;
@@ -407,17 +448,6 @@ public class ClientUI {
     }
 
 
-
-//    void printBoard(ChessGame.TeamColor teamColor, ChessBoard board){
-//        System.out.println("\n");
-//        System.out.print(SET_TEXT_COLOR_BLACK);
-//
-//        printTopOrBottomRow(teamColor);
-//        printBoardMainRows(teamColor, board);
-//        printTopOrBottomRow(teamColor);
-//        System.out.print(RESET_TEXT_COLOR);
-//    }
-
     void printBoard(ChessGame.TeamColor teamColor, ChessBoard board, Set<ChessPosition> squaresToHighlight){
         System.out.println("\n");
         System.out.print(SET_TEXT_COLOR_BLACK);
@@ -432,7 +462,6 @@ public class ClientUI {
 
 
     void printBoardMainRows(ChessGame.TeamColor teamColor, ChessBoard board, Set<ChessPosition> squaresToHighlight){
-        String currentColor;
         int rowStart;
         int rowStop;
         int colStart;
@@ -441,7 +470,6 @@ public class ClientUI {
         int colIncrementDirection;
 
         if (teamColor.equals(ChessGame.TeamColor.WHITE)){
-            currentColor = SET_BG_COLOR_WHITE;
             rowStart = 8;
             rowStop = 0;
             colStart = 1;
@@ -450,7 +478,6 @@ public class ClientUI {
             colIncrementDirection = 1;
         }
         else{
-            currentColor = SET_BG_COLOR_WHITE;
             rowStart = 1;
             rowStop = 8;
             colStart = 8;
@@ -471,25 +498,9 @@ public class ClientUI {
                     colorForSquare = SET_BG_COLOR_GREEN;
                 }
                 System.out.print(colorForSquare + findPieceToPrint(board, i, j));//row, column
-                // ^ colorforsquare used to be currentcolor
-//                currentColor = swapColor(currentColor);
             }
             System.out.print(SET_BG_COLOR_BLUE + " " + i + "  ");
-            //currentColor = swapColor(currentColor);
             System.out.print(RESET_BG_COLOR + "\n");
-        }
-    }
-
-
-    String swapColor(String currentColor){
-        if (currentColor.equals(SET_BG_COLOR_LIGHT_GREY)){
-            return SET_BG_COLOR_WHITE;
-        }
-        else if (currentColor.equals(SET_BG_COLOR_WHITE)){
-            return SET_BG_COLOR_LIGHT_GREY;
-        }
-        else{
-            return SET_BG_COLOR_DARK_GREEN;
         }
     }
 
