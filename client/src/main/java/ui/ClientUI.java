@@ -41,7 +41,6 @@ public class ClientUI {
 
     public void run(){
         System.out.println("\nWelcome to 240 chess. Type Help to get started.\n");
-        //System.out.println(help());
         System.out.println(HelpMessage.getHelpMessage(state));
 
         Scanner scanner = new Scanner(System.in);
@@ -66,204 +65,6 @@ public class ClientUI {
         System.out.println();
     }
 
-
-//    public String eval(String input){
-//        return clientCommandHandler.eval(input);
-//
-//
-//        try{
-//            if (waitingForResignationConfirmation){
-//                waitingForResignationConfirmation = false;
-//                if (input.toLowerCase().equals("yes")){
-//                    webSocketFacade.resign(authData.authToken(), currentGameID);
-//                    System.out.println("Resignation Submitted");
-//                }
-//                else if (input.toLowerCase().equals("no")){
-//                    System.out.println("Resignation cancelled");
-//                }
-//                else{
-//                    System.out.println("Enter Yes or No to confirm or cancel your resignation from this game");
-//                }
-//            }
-//        }
-//        catch (ResponseException e){
-//            return e.getMessage();
-//        }
-//
-//        try{
-//            String[] tokens = input.toLowerCase().split(" ");
-//            String operation;
-//            if (tokens.length > 0){
-//                operation = tokens[0];
-//            }
-//            else{
-//                operation = "help";
-//            }
-//            String[] params = Arrays.copyOfRange(tokens, 1, tokens.length);
-//
-//            return switch (operation){
-//                case "register" -> {
-//                    if (params.length != 3){
-//                        yield "Incorrect number of arguments entered for Register - use the format \"Register <USERNAME> <PASSWORD> <EMAIL>\"";
-//                    }
-//                    yield register(params[0], params[1], params[2]);
-//                }
-//                case "login" -> {
-//                    if (params.length != 2){
-//                        yield "Incorrect number of arguments entered for Login - use the format \"Login <USERNAME> <PASSWORD>\"";
-//                    }
-//                    yield login(params[0], params[1]);
-//                }
-//                case "logout" -> {
-//                    if (params.length != 0){
-//                        yield "Incorrect number of arguments entered for Logout - use the format \"Logout\"";
-//                    }
-//                    yield logout();
-//                }
-//                case "create" -> {
-//                    if (params.length != 1){
-//                        yield "Incorrect number of arguments entered for Create - use the format \"Create <GAME_NAME>\"";
-//                    }
-//                    yield createGame(params[0]);
-//                }
-//                case "list" -> {
-//                    if (params.length != 0){
-//                        yield "Incorrect number of arguments entered for List - use the format \"List\"";
-//                    }
-//                    yield listGames();
-//                }
-//                case "join" -> {
-//                    if (params.length != 2 ){
-//                        yield "Incorrect number of arguments entered for Join - use the format \"Join <WHITE|BLACK> <GAME_NUMBER>\"";
-//                    }
-//                    try{
-//                        Integer.valueOf(params[1]);
-//                    }
-//                    catch (NumberFormatException exception){
-//                        yield "Incorrect formatting of arguments entered for Join - use the format \"Observe <GAME_NUMBER>\"";
-//                    }
-//                    yield joinGame(params[0].toUpperCase(), Integer.parseInt(params[1]));
-//                }
-//                case "observe" -> {
-//                    if (params.length != 1){
-//                        yield "Incorrect number of arguments entered for Observe - use the format \"Observe <GAME_NUMBER>\"";
-//                    }
-//                    try{
-//                        Integer.valueOf(params[0]);
-//                    }
-//                    catch (NumberFormatException exception){
-//                        yield "Incorrect formatting of arguments entered for Observe - use the format \"Observe <GAME_NUMBER>\"";
-//                    }
-//                    try{
-//                        yield observeGame(Integer.parseInt(params[0]));
-//
-//                    }
-//                    catch (IndexOutOfBoundsException e){
-//                        yield e.getMessage();
-//                    }
-//                }
-//                case "testmove" -> {
-//                    if (webSocketFacade == null || currentGameID == -1) {
-//                        yield "You must join or observe a game first.";
-//                    }
-//
-//                    ChessMove move = new ChessMove(new ChessPosition(2, 5), new ChessPosition(4, 5), null );
-//                    webSocketFacade.makeMove(authData.authToken(), currentGameID, move);
-//                    yield "Move submitted";
-//                }
-//                case "move" -> {
-//                    if (params.length != 2 && params.length != 3){
-//                        yield "Incorrect number of arguments entered for Move - use the format " +
-//                                "\"Move <START_POSITION END_POSITION> [PROMOTION], " +
-//                                "with a space between. Example: \"move a2 a3\" for a normal move, " +
-//                                "or \"move a7 a8 q\" if promoting a pawn to a queen. \"";
-//                    }
-//                    if (webSocketFacade == null || currentGameID == -1) {
-//                        yield "You must join or observe a game first.";
-//                    }
-//                    try{
-//                        ChessPosition startPosition = validatePositionFormat(params[0]);
-//                        ChessPosition endPosition = validatePositionFormat(params[1]);
-//                        ChessPiece.PieceType promotion = null;
-//                        if (params.length == 3){//if a promotion piece was specified
-//                            promotion = validatePromotionPieceFormat(params[2]);
-//                        }
-//                        webSocketFacade.makeMove(authData.authToken(), currentGameID, new ChessMove(startPosition, endPosition, promotion));
-//
-//                        yield "Move submitted";
-//                    }
-//                    catch (IllegalArgumentException e){
-//                        yield e.getMessage();
-//                    }
-//                }
-//                case "leave" ->{
-//                    if (params.length != 0){
-//                        yield "Incorrect number of arguments entered for Leave - use the format \"Leave\"";
-//                    }
-//                    try{
-//                        webSocketFacade.leave(authData.authToken(), currentGameID);
-//                        yield "Successfully left the game";
-//                    }
-//                    catch (ResponseException e){
-//                        yield e.getMessage();
-//                    }
-//                }
-//                case "draw" ->{
-//                    if (params.length != 0){
-//                        yield "Incorrect number of arguments entered for Leave - use the format \"Leave\"";
-//                    }
-//                    try{
-//                        boardPrinter.printBoard(currentTeamColor, currentGame.getBoard(), null);
-//                        //printBoard(currentTeamColor, currentGame.getBoard(), null);
-//                        yield "Board reprinted";
-//                    }
-//                    catch (Exception e){
-//                        yield e.getMessage();
-//                    }
-//                }
-//                case "highlight" ->{
-//                    if (params.length != 1){
-//                        yield "Incorrect number of arguments entered for Highlight - use the format \"Highlight <PIECE_POSITION>\"";
-//                    }
-//                    try{
-//                        yield highlightMoves(validatePositionFormat(params[0]));
-//                    }
-//                    catch (Exception e){
-//                        yield e.getMessage();
-//                    }
-//                }
-//                case "resign" ->{
-//                    if (params.length != 0){
-//                        yield "Incorrect number of arguments entered for Resign - use the format \"Resign\"";
-//                    }
-//                    try{
-//                        assertSignedIn();
-//                        if (currentGame == null){
-//                            yield ("You aren't currently in a game");
-//                        }
-//                        waitingForResignationConfirmation = true;
-//                        yield "Confirm your resigniation with Yes or No";
-//                    }
-//                    catch (Exception e){
-//                        yield e.getMessage();
-//                    }
-//                }
-//                case "yes" -> "";
-//
-//                //case "help" -> help();
-//                case "help" -> HelpMessage.getHelpMessage(state);
-//
-//                case "quit" -> "quit";
-//                case "clear" -> clear();
-//
-//                //default -> help();
-//                default -> HelpMessage.getHelpMessage(state);
-//            };
-//        }
-//        catch (ResponseException ex){
-//            return ex.getMessage();
-//        }
-//    }
 
     void submitMove(ChessMove move) throws ResponseException {
         if (webSocketFacade == null || currentGameID == -1) {
@@ -297,7 +98,8 @@ public class ClientUI {
     }
 
 
-    String highlightMoves(ChessPosition position) {
+    String highlightMoves(ChessPosition position) throws ResponseException{
+        assertSignedIn();
         ChessBoard board = currentGame.getBoard();
         ChessPiece piece = board.getPiece(position);
         if (piece == null){
@@ -326,26 +128,6 @@ public class ClientUI {
         return state;
     }
 
-
-//    private String highlightMoves(ChessPosition position){
-//        ChessBoard board = currentGame.getBoard();
-//        ChessPiece piece = board.getPiece(position);
-//
-//        if (piece == null){
-//            return "No piece found at the selected position";
-//        }
-//
-//        Collection<ChessMove> validMoves = currentGame.validMoves(position);
-//        Set<ChessPosition> squaresToHighlight = new HashSet<>();
-//        for (ChessMove move : validMoves){
-//            squaresToHighlight.add(move.getEndPosition());
-//        }
-//        //printBoard(currentTeamColor, currentGame.getBoard(), squaresToHighlight);
-//        boardPrinter.printBoard(currentTeamColor, currentGame.getBoard(), null);
-//
-//        return "Valid moves highlighted for selected piece";
-//
-//    }
 
     public ChessPiece.PieceType validatePromotionPieceFormat(String input) {
         return switch (input.toLowerCase()) {
@@ -488,36 +270,6 @@ public class ClientUI {
         }
     }
 
-
-//    public String help() {
-//        if (state == State.SIGNEDOUT) {
-//            return """
-//                    Register <USERNAME> <PASSWORD> <EMAIL> - Create an account
-//                    Login <USERNAME> <PASSWORD> - Play or watch chess games
-//                    Help - Get help with possible commands
-//                    Quit - Quit the chess program
-//
-//                    Select an option:
-//                    """;
-//        }
-//        return """
-//                Logout - Sign out of the Chess program
-//                List - List all chess games
-//                Create <GAME_NAME> - Create a new chess game
-//                Join <WHITE|BLACK> <GAME_LIST_NUMBER> - Join a specific chess game
-//                Observe <GAME_LIST_NUMBER> - Observe a specific chess game
-//                Move <START_POSITION END_POSITION> - Move a piece from one square to another
-//                Draw - Redraws the chess board
-//                Highlight <PIECE_POSITION> - Highlights all legal moves for the selected piece
-//                Leave - Removes you from the game, opening your spot for another player
-//                Resign - Upon confirmation, forfeits the game
-//                Help - Get help with possible commands
-//                Quit - Quit the chess program
-//
-//                Select an option:
-//                """;
-//    }
-
     public String clear() throws ResponseException {// For testing, should this be removed later?
         facade.clear();
         this.username = null;
@@ -525,25 +277,6 @@ public class ClientUI {
         this.state = State.SIGNEDOUT;
         return "Databases cleared";
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
     private void printPrompt() {
@@ -577,18 +310,6 @@ public class ClientUI {
                 GameData gameData = loadGameMessage.getGameData();
                 ChessGame chessGame = gameData.game();
                 currentGame = chessGame;
-                ChessGame.TeamColor playerColor;
-
-                if (authData.username().equals(gameData.whiteUsername())){
-                    playerColor = ChessGame.TeamColor.WHITE;
-                }
-                else if (authData.username().equals(gameData.blackUsername())) {
-                    playerColor = ChessGame.TeamColor.BLACK;
-                }
-                else{
-                    playerColor = ChessGame.TeamColor.WHITE;
-                }
-                //printBoard(playerColor, chessGame.getBoard(), null);
                 boardPrinter.printBoard(currentTeamColor, currentGame.getBoard(), null);
 
 

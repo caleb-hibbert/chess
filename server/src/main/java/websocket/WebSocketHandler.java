@@ -110,7 +110,7 @@ public class WebSocketHandler {
             connectionManager.broadcastAll(gameID, connection, new NotificationMessage(notificationMessage));
         }
         catch (InvalidRequestException | UnauthorizedException | DataAccessException e){
-            ErrorMessage message = new ErrorMessage("Error - The exception was: " + e.getMessage());
+            ErrorMessage message = new ErrorMessage(e.getMessage());
             ctx.send(gson.toJson(message));
         }
     }

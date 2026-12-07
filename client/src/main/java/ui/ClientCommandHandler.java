@@ -63,12 +63,12 @@ public class ClientCommandHandler {
 
 
     private String handleLogin(String[] params) throws ResponseException{
-        if (params.length != 3) {
-            return "Incorrect number of arguments for Register";
+        if (params.length != 2) {
+            return "Incorrect number of arguments for Login";
         }
 
         try {
-            return client.register(params[0], params[1], params[2]);
+            return client.login(params[0], params[1]);
         }
         catch (ResponseException e) {
             return e.getMessage();
