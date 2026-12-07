@@ -161,6 +161,7 @@ public class WebSocketHandler {
             connectionManager.broadcastAll(gameID, new NotificationMessage(username + " resigned, leaving " + winner + " as the winner!"));
             chessGame.setGameOver();
             gameService.updateGame(gameData);
+            //connectionManager.broadcastAll(gameID, new LoadGameMessage(gameData));
 
 
 

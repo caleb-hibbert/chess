@@ -6,7 +6,6 @@ import client.WebSocketFacade;
 import exception.ResponseException;
 import model.AuthData;
 import model.GameData;
-import service.GameService;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
@@ -145,7 +144,13 @@ public class ClientUI {
                     catch (NumberFormatException exception){
                         yield "Incorrect formatting of arguments entered for Observe - use the format \"Observe <GAME_NUMBER>\"";
                     }
-                    yield observeGame(Integer.parseInt(params[0]));
+                    try{
+                        yield observeGame(Integer.parseInt(params[0]));
+
+                    }
+                    catch (IndexOutOfBoundsException e){
+                        yield e.getMessage();
+                    }
                 }
                 case "testmove" -> {
                     if (webSocketFacade == null || currentGameID == -1) {
@@ -220,7 +225,7 @@ public class ClientUI {
                     try{
                         assertSignedIn();
                         if (currentGame == null){
-                            yield ("You aren't currently in a game");//TODO - make sure observers can't call this
+                            yield ("You aren't currently in a game");
                         }
                         waitingForResignationConfirmation = true;
                         yield "Confirm your resigniation with Yes or No";
@@ -253,9 +258,6 @@ public class ClientUI {
         if (piece == null){
             return "No piece found at the selected position";
         }
-        if (piece.getTeamColor() != currentTeamColor){
-            return "You can only highlight moves for your own pieces";
-        }
 
         Collection<ChessMove> validMoves = currentGame.validMoves(position);
         Set<ChessPosition> squaresToHighlight = new HashSet<>();
@@ -263,7 +265,6 @@ public class ClientUI {
             squaresToHighlight.add(move.getEndPosition());
         }
         printBoard(currentTeamColor, currentGame.getBoard(), squaresToHighlight);
-        //TODO - print board with valid moves highlighted
         return "Valid moves highlighted for selected piece";
 
     }
@@ -303,7 +304,7 @@ public class ClientUI {
         this.authData = facade.login(username, password);
         this.username = username;
         state = State.SIGNEDIN;
-        //reconnectToPreviousGame(); TODO - re-enable after testing done
+        //reconnectToPreviousGame();re-enable after testing done?
         return String.format("You're signed in as %s", username);
 
     }
@@ -395,18 +396,18 @@ public class ClientUI {
     public String observeGame(int gameListID) throws ResponseException{
         assertSignedIn();
         List<GameData> listOfGames = facade.getGames(authData.authToken());
-        GameData selectedGame = listOfGames.get(gameListID - 1);
         try{
+            GameData selectedGame = listOfGames.get(gameListID - 1);
             connectToGame(selectedGame.gameID());
             currentTeamColor = ChessGame.TeamColor.WHITE;
+            return String.format("Now observing the game %s", selectedGame.gameName());
+
         }
         catch (IndexOutOfBoundsException exception){
             return String.format(
                     "The game you tried to observe (%d) doesn't exist." +
                             " Valid game numbers currently range from 1 to %d", gameListID, listOfGames.size());
         }
-
-        return String.format("Now observing the game %s", selectedGame.gameName());
     }
 
 
@@ -455,7 +456,9 @@ public class ClientUI {
         printTopOrBottomRow(teamColor);
         printBoardMainRows(teamColor, board, squaresToHighlight);
         printTopOrBottomRow(teamColor);
-        System.out.print(RESET_TEXT_COLOR);
+        //System.out.print(RESET_TEXT_COLOR);
+        System.out.print(SET_TEXT_COLOR_GREEN);
+
     }
 
 
