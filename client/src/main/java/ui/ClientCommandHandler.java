@@ -55,7 +55,7 @@ public class ClientCommandHandler {
 
     private String handleRegister(String[] params) throws ResponseException{
         if (params.length != 3) {
-            return "Incorrect number of arguments for Register";
+            return "Incorrect number of arguments entered for Register - use the format \"Register <USERNAME> <PASSWORD> <EMAIL>\"";
         }
         return client.register(params[0], params[1], params[2]);
     }
@@ -64,7 +64,7 @@ public class ClientCommandHandler {
 
     private String handleLogin(String[] params) throws ResponseException{
         if (params.length != 2) {
-            return "Incorrect number of arguments for Login";
+            return "Incorrect number of arguments entered for Login - use the format \"Login <USERNAME> <PASSWORD>\"";
         }
 
         try {

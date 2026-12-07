@@ -42,20 +42,20 @@ public class ClientTests {
 
     @Test
     void registerSuccess() throws ResponseException{
-        assertDoesNotThrow(() -> clientUI.eval("register caleb, mypassword, caleb@byu.edu"));
+        assertDoesNotThrow(() -> clientUI.clientCommandHandler.eval("register caleb, mypassword, caleb@byu.edu"));
     }
 
 
     @Test
     void registerFailure() throws ResponseException{
-        String result = clientUI.eval("register caleb mypassword caleb@byu.edu extraArgument");
+        String result = clientUI.clientCommandHandler.eval("register caleb mypassword caleb@byu.edu extraArgument");
         assertTrue(result.contains("Incorrect number of arguments entered for Register - use the format"));
-        result = clientUI.eval("register notEnoughArguments");
+        result = clientUI.clientCommandHandler.eval("register notEnoughArguments");
         assertTrue(result.contains("Incorrect number of arguments entered for Register - use the format"));
 
 
-        clientUI.eval("register caleb, mypassword, caleb@byu.edu");
-        result = clientUI.eval("register caleb, mypassword, caleb@byu.edu");
+        clientUI.clientCommandHandler.eval("register caleb, mypassword, caleb@byu.edu");
+        result = clientUI.clientCommandHandler.eval("register caleb, mypassword, caleb@byu.edu");
         assertTrue(result.contains("You need to log out before performing that operation"));
 
 
@@ -65,107 +65,107 @@ public class ClientTests {
     @Test
     void registerSuccessMessage() throws ResponseException{
         //String result = clientUI.register("caleb2", "mypassword2", "caleb2@byu.edu");
-        String result = clientUI.eval("register caleb, mypassword, caleb@byu.edu");
+        String result = clientUI.clientCommandHandler.eval("register caleb, mypassword, caleb@byu.edu");
         assertTrue(result.contains("You've registered a new account and signed in as caleb"));
     }
 
 
     @Test
     void loginSuccess() throws ResponseException{
-        clientUI.eval("register caleb mypassword caleb@byu.edu");
-        assertDoesNotThrow(() -> clientUI.eval("login caleb mypassword"));
+        clientUI.clientCommandHandler.eval("register caleb mypassword caleb@byu.edu");
+        assertDoesNotThrow(() -> clientUI.clientCommandHandler.eval("login caleb mypassword"));
     }
 
 
     @Test
     void loginMessageSuccess() throws ResponseException{
-        clientUI.eval("register caleb mypassword caleb@byu.edu");
-        clientUI.eval("logout");
-        String result = clientUI.eval("login caleb mypassword");
+        clientUI.clientCommandHandler.eval("register caleb mypassword caleb@byu.edu");
+        clientUI.clientCommandHandler.eval("logout");
+        String result = clientUI.clientCommandHandler.eval("login caleb mypassword");
         assertTrue(result.contains("You're signed in as"));
     }
 
 
     @Test
     void loginFailure() throws ResponseException{
-        String result = clientUI.eval("login notEnoughArguments");
+        String result = clientUI.clientCommandHandler.eval("login notEnoughArguments");
         assertTrue(result.contains("Incorrect number of arguments entered for Login - use the format"));
-        result = clientUI.eval("login");
+        result = clientUI.clientCommandHandler.eval("login");
         assertTrue(result.contains("Incorrect number of arguments entered for Login - use the format"));
 
-        result = clientUI.eval("login caleb mypassword");
+        result = clientUI.clientCommandHandler.eval("login caleb mypassword");
         assertTrue(result.contains("Error: unauthorized"));
-        clientUI.eval("register caleb, mypassword, caleb@byu.edu");
-        result = clientUI.eval("register caleb, mypassword, caleb@byu.edu");
+        clientUI.clientCommandHandler.eval("register caleb, mypassword, caleb@byu.edu");
+        result = clientUI.clientCommandHandler.eval("register caleb, mypassword, caleb@byu.edu");
         assertTrue(result.contains("You need to log out before performing that operation"));
     }
 
 
     @Test
     void logoutSuccess() throws ResponseException{
-        clientUI.eval("register caleb mypassword caleb@byu.edu");
-        clientUI.eval("login caleb mypassword");
-        String result = clientUI.eval("logout");
+        clientUI.clientCommandHandler.eval("register caleb mypassword caleb@byu.edu");
+        clientUI.clientCommandHandler.eval("login caleb mypassword");
+        String result = clientUI.clientCommandHandler.eval("logout");
         assertTrue(result.contains("caleb has logged out"));
-        result = clientUI.eval("list");
+        result = clientUI.clientCommandHandler.eval("list");
         assertTrue(result.contains("You must sign in before performing that operation"));
     }
 
 
     @Test
     void logoutFailure() throws ResponseException{
-        String result = clientUI.eval("logout tooManyArgs");
+        String result = clientUI.clientCommandHandler.eval("logout tooManyArgs");
         assertTrue(result.contains("Incorrect number of arguments entered for Logout - use the format"));
-        result = clientUI.eval("logout");
+        result = clientUI.clientCommandHandler.eval("logout");
         assertTrue(result.contains("You must sign in before performing that operation"));
     }
 
 
     @Test
     void createGameSuccess() throws ResponseException{
-        clientUI.eval("register caleb mypassword caleb@byu.edu");
-        String result = clientUI.eval("create mygame");
+        clientUI.clientCommandHandler.eval("register caleb mypassword caleb@byu.edu");
+        String result = clientUI.clientCommandHandler.eval("create mygame");
         assertTrue(result.contains("New game created called"));
-        result = clientUI.eval("create mygame");
+        result = clientUI.clientCommandHandler.eval("create mygame");
         assertTrue(result.contains("New game created called"));
     }
 
 
     @Test
     void createGameFailure() throws ResponseException{
-        String result = clientUI.eval("create mygame extraArgument");
+        String result = clientUI.clientCommandHandler.eval("create mygame extraArgument");
         assertTrue(result.contains("Incorrect number of arguments entered for Create - use the format"));
-        result = clientUI.eval("create");
+        result = clientUI.clientCommandHandler.eval("create");
         assertTrue(result.contains("Incorrect number of arguments entered for Create - use the format"));
     }
 
 
     @Test
     void listGamesSuccess() throws ResponseException{
-        clientUI.eval("register caleb mypassword caleb@byu.edu");
-        String result = clientUI.eval("list");
+        clientUI.clientCommandHandler.eval("register caleb mypassword caleb@byu.edu");
+        String result = clientUI.clientCommandHandler.eval("list");
         assertTrue(result.contains("List of chess games:"));
-        clientUI.eval("create mygame");
-        result = clientUI.eval("list");
+        clientUI.clientCommandHandler.eval("create mygame");
+        result = clientUI.clientCommandHandler.eval("list");
         assertTrue(result.contains("mygame"));
     }
 
 
     @Test
     void listGamesFailure() throws ResponseException{
-        String result = clientUI.eval("list extraArgument");
+        String result = clientUI.clientCommandHandler.eval("list extraArgument");
         assertTrue(result.contains("Incorrect number of arguments entered for List - use the format"));
-        result = clientUI.eval("list");
+        result = clientUI.clientCommandHandler.eval("list");
         assertTrue(result.contains("You must sign in before performing that operation"));
-        clientUI.eval("register caleb mypassword caleb@byu.edu");
+        clientUI.clientCommandHandler.eval("register caleb mypassword caleb@byu.edu");
     }
 
 
     @Test
     void joinGameSuccess() throws ResponseException{
-        clientUI.eval("register caleb mypassword caleb@byu.edu");
-        clientUI.eval("create mygame");
-        String result = clientUI.eval("join white 1");
+        clientUI.clientCommandHandler.eval("register caleb mypassword caleb@byu.edu");
+        clientUI.clientCommandHandler.eval("create mygame");
+        String result = clientUI.clientCommandHandler.eval("join white 1");
         assertTrue(result.contains("Joined the game"));
         assertTrue(result.contains("WHITE"));
     }
@@ -173,23 +173,23 @@ public class ClientTests {
 
     @Test
     void joinGameFailure() throws ResponseException{
-        String result = clientUI.eval("join white 1 extraArgument");
+        String result = clientUI.clientCommandHandler.eval("join white 1 extraArgument");
         assertTrue(result.contains("Incorrect number of arguments entered for Join - use the format"));
-        result = clientUI.eval("join 1");
+        result = clientUI.clientCommandHandler.eval("join 1");
         assertTrue(result.contains("Incorrect number of arguments entered for Join - use the format"));
-        result = clientUI.eval("join white");
+        result = clientUI.clientCommandHandler.eval("join white");
         assertTrue(result.contains("Incorrect number of arguments entered for Join - use the format"));
-        result = clientUI.eval("join");
+        result = clientUI.clientCommandHandler.eval("join");
         assertTrue(result.contains("Incorrect number of arguments entered for Join - use the format"));
-        result = clientUI.eval("join white 1");
+        result = clientUI.clientCommandHandler.eval("join white 1");
         assertTrue(result.contains("You must sign in before performing that operation"));
 
-        clientUI.eval("register caleb mypassword caleb@byu.edu");
-        clientUI.eval("create mygame");
-        result = clientUI.eval("join white 999");
+        clientUI.clientCommandHandler.eval("register caleb mypassword caleb@byu.edu");
+        clientUI.clientCommandHandler.eval("create mygame");
+        result = clientUI.clientCommandHandler.eval("join white 999");
         assertTrue(result.contains("The game you tried to join"));
-        clientUI.eval("join white 1");
-        result = clientUI.eval("join white 1");
+        clientUI.clientCommandHandler.eval("join white 1");
+        result = clientUI.clientCommandHandler.eval("join white 1");
         System.out.println(result);
         assertTrue(result.contains("Error: already taken"));
     }
@@ -197,9 +197,9 @@ public class ClientTests {
 
     @Test
     void observeGameSuccess() throws ResponseException{
-        clientUI.eval("register caleb mypassword caleb@byu.edu");
-        clientUI.eval("create mygame");
-        String result = clientUI.eval("observe 1");
+        clientUI.clientCommandHandler.eval("register caleb mypassword caleb@byu.edu");
+        clientUI.clientCommandHandler.eval("create mygame");
+        String result = clientUI.clientCommandHandler.eval("observe 1");
         assertTrue(result.contains("Now observing the game"));
 
     }
@@ -208,9 +208,9 @@ public class ClientTests {
 
     @Test
     void observeGameFailure() throws ResponseException{
-        String result = clientUI.eval("observe 1 extraArgument");
+        String result = clientUI.clientCommandHandler.eval("observe 1 extraArgument");
         assertTrue(result.contains("Incorrect number of arguments entered for Observe - use the format"));
-        result = clientUI.eval("observe");
+        result = clientUI.clientCommandHandler.eval("observe");
         assertTrue(result.contains("Incorrect number of arguments entered for Observe - use the format"));
 
         // ^ observeGame isn't currently functional, do a check for joining game 999 once it is
@@ -219,7 +219,7 @@ public class ClientTests {
 
     @Test
     void fdsafdsa() throws ResponseException{
-        assertDoesNotThrow(() -> clientUI.eval("quit"));
+        assertDoesNotThrow(() -> clientUI.clientCommandHandler.eval("quit"));
         String input = "help\nquit\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -241,14 +241,14 @@ public class ClientTests {
 
     @Test
     void evalBadInputDefaultToHelp() throws ResponseException{
-        String result = clientUI.eval("this is an invalid input");
+        String result = clientUI.clientCommandHandler.eval("this is an invalid input");
         assertTrue(result.contains("Select an option:"));
     }
 
 
     @Test
     void helpSuccessPreLogin() throws ResponseException {
-        String result = clientUI.eval("help");
+        String result = clientUI.clientCommandHandler.eval("help");
         assertTrue(result.contains("Register"));
         assertTrue(result.contains("Login"));
         assertTrue(result.contains("Help"));
@@ -258,10 +258,10 @@ public class ClientTests {
 
     @Test
     void helpSuccessPostLogin() throws ResponseException {
-        clientUI.eval("register caleb mypassword caleb@byu.edu");
-        clientUI.eval("register caleb, mypassword, caleb@byu.edu");
+        clientUI.clientCommandHandler.eval("register caleb mypassword caleb@byu.edu");
+        clientUI.clientCommandHandler.eval("register caleb, mypassword, caleb@byu.edu");
 
-        String result = clientUI.eval("help");
+        String result = clientUI.clientCommandHandler.eval("help");
         assertTrue(result.contains("Logout"));
         assertTrue(result.contains("List"));
         assertTrue(result.contains("Create"));

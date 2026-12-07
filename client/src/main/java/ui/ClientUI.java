@@ -31,7 +31,7 @@ public class ClientUI {
     public static final String RESET_TEXT_COLOR_DEFAULT = "\u001B[0m";
     private WebSocketFacade webSocketFacade;
     private final BoardPrinter boardPrinter = new BoardPrinter();
-    private final ClientCommandHandler clientCommandHandler;
+    public ClientCommandHandler clientCommandHandler;
 
 
     public ClientUI(ServerFacade facade) {
@@ -63,6 +63,10 @@ public class ClientUI {
             }
         }
         System.out.println();
+    }
+
+    String help(){
+        return HelpMessage.getHelpMessage(state);
     }
 
 
