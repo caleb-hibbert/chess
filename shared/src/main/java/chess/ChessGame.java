@@ -120,7 +120,7 @@ public class ChessGame {
             //System.out.printf("The move %s was completed\n", move.toString());
         }
         else{
-            throw new InvalidMoveException("The attempted move wasn't in the list of valid moves. That list was: " + validMovesList.toString());//will this ever be user visible?
+            throw new InvalidMoveException("The attempted move wasn't valid");
         }
 
     }

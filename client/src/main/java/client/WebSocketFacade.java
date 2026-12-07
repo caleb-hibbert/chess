@@ -32,6 +32,7 @@ public class WebSocketFacade extends Endpoint {
             WebSocketContainer container = ContainerProvider.getWebSocketContainer();
             this.session = container.connectToServer(this, socketURI);
 
+
             // Set incoming message handler
             this.session.addMessageHandler(String.class, this::handleMessage);
         } catch (DeploymentException | IOException | URISyntaxException ex) {

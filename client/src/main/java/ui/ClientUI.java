@@ -133,8 +133,8 @@ public class ClientUI {
                     yield "Move submitted";
                 }
                 case "move" -> {
-                    if (params.length != 2){
-                        yield "Incorrect number of arguments entered for Move - use the format \"Move <START_POSITION END_POSITION>, with a space between. Example: move a2 a3 \"";
+                    if (params.length != 2 && params.length != 3){
+                        yield "Incorrect number of arguments entered for Move - use the format \"Move <START_POSITION END_POSITION> [PROMOTION], with a space between. Example: \"move a2 a3\" for a normal move, or \"move a7 a8 q\" if promoting a pawn to a queen. \"";
                     }
                     if (webSocketFacade == null || currentGameID == -1) {
                         yield "You must join or observe a game first.";
@@ -142,7 +142,12 @@ public class ClientUI {
                     try{
                         ChessPosition startPosition = validatePositionFormat(params[0]);
                         ChessPosition endPosition = validatePositionFormat(params[1]);
-                        webSocketFacade.makeMove(authData.authToken(), currentGameID, new ChessMove(startPosition, endPosition, null));//TODO - add promotion logic too
+                        ChessPiece.PieceType promotion = null;
+                        if (params.length == 3){//if a promotion piece was specified
+                            promotion = validatePromotionPieceFormat(params[2]);
+                        }
+                        webSocketFacade.makeMove(authData.authToken(), currentGameID, new ChessMove(startPosition, endPosition, promotion));//TODO - add promotion logic too
+
                         yield "Move submitted";
                     }
                     catch (IllegalArgumentException e){
@@ -161,6 +166,16 @@ public class ClientUI {
         catch (ResponseException ex){
             return ex.getMessage();
         }
+    }
+
+    private ChessPiece.PieceType validatePromotionPieceFormat(String input) {
+        return switch (input.toLowerCase()) {
+            case "q" -> ChessPiece.PieceType.QUEEN;
+            case "r" -> ChessPiece.PieceType.ROOK;
+            case "b" -> ChessPiece.PieceType.BISHOP;
+            case "n" -> ChessPiece.PieceType.KNIGHT;
+            default -> throw new IllegalArgumentException("Invalid promotion piece. Use q, r, b, or n.");
+        };
     }
 
 
@@ -188,12 +203,12 @@ public class ClientUI {
         this.authData = facade.login(username, password);
         this.username = username;
         state = State.SIGNEDIN;
-        reconnectToPreviousGame();
+        //reconnectToPreviousGame(); TODO - re-enable after testing done
         return String.format("You're signed in as %s", username);
 
     }
 
-    void reconnectToPreviousGame() throws ResponseException{
+    void reconnectToPreviousGame() throws ResponseException{//doesn't currently reconnect observers
         for (GameData game : facade.getGames(authData.authToken())){
             if (authData.username().equals(game.whiteUsername()) || authData.username().equals(game.blackUsername())){
                 currentGameID = game.gameID();

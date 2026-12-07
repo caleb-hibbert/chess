@@ -2,6 +2,7 @@ package websocket;
 
 import chess.ChessGame;
 import chess.ChessMove;
+import chess.ChessPosition;
 import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import dataaccess.DataAccessException;
@@ -42,6 +43,7 @@ public class WebSocketHandler {
 
     public void onConnect(WsConnectContext wsConnectContext) {
         System.out.println("Websocket connected");
+        wsConnectContext.enableAutomaticPings();
     }
 
     public void onMessage(WsMessageContext ctx) {
@@ -104,8 +106,6 @@ public class WebSocketHandler {
             };
 
             connectionManager.broadcastAll(gameID, connection, new NotificationMessage(notificationMessage));
-
-            //TODO - then send a notification message to all other clients letting them know this one just joined the game, either as a player or observer
         }
         catch (InvalidRequestException | UnauthorizedException | DataAccessException e){
             ErrorMessage message = new ErrorMessage("Error - The exception was: " + e.getMessage());
@@ -125,7 +125,7 @@ public class WebSocketHandler {
             String username = userAuthData.username();
             Connection connection = connectionManager.getConnection(ctx.session);
             if (connection == null) {
-                throw new UnauthorizedException("Error - No active game connection found");
+                throw new UnauthorizedException("No active game connection found");
             }
 
             GameData gameData = gameService.getGame(gameID);
@@ -133,18 +133,18 @@ public class WebSocketHandler {
 
 
             if (connection.gameID != gameID) {
-                throw new UnauthorizedException("Error - You are not connected to this game");
+                throw new UnauthorizedException("You are not connected to this game");
             }
             if (!connection.username.equals(username)) {
-                throw new UnauthorizedException("Error - User does not match this connection");
+                throw new UnauthorizedException("User does not match this connection");
             }
 
             if (connection.playerRole == Connection.PlayerRole.OBSERVER){
-                throw new UnauthorizedException("Error - Observers cannot make moves on behalf of either team");
+                throw new UnauthorizedException("Observers cannot make moves on behalf of either team");
             }
 
             if (connection.playerRole == Connection.PlayerRole.WHITE && !username.equals(gameData.whiteUsername())) {
-                throw new UnauthorizedException("Error - You are not the White player and cannot make moves on their behalf");
+                throw new UnauthorizedException("You are not the White player and cannot make moves on their behalf");
             }
 
             if (connection.playerRole == Connection.PlayerRole.BLACK && !username.equals(gameData.blackUsername())) {
@@ -167,17 +167,25 @@ public class WebSocketHandler {
                 throw new InvalidRequestException("Error - No move was provided");
             }
 
-
+            System.out.println("A move was attempted: " + move.toString());
             chessGame.makeMove(move);
             gameService.updateGame(gameData);
             connectionManager.broadcastAll(gameID, new LoadGameMessage(gameData));
-            NotificationMessage notificationMessage = new NotificationMessage (username + " moved " + move.getStartPosition() + " to " + move.getEndPosition());
+            NotificationMessage notificationMessage = new NotificationMessage (username + " moved " + convertPositionToString(move.getStartPosition()) + " to " + convertPositionToString(move.getEndPosition()));
             connectionManager.broadcastAll(gameID, connection, notificationMessage);
         }
         catch (InvalidRequestException | UnauthorizedException | DataAccessException | InvalidMoveException e) {
             ErrorMessage message = new ErrorMessage("Error - The exception was: " + e.getMessage());
             ctx.send(gson.toJson(message));
         }
+    }
+
+    private String convertPositionToString(ChessPosition position){
+        char column = (char) ('a' + position.getColumn() - 1);
+
+        return "" + column + position.getRow();
+
+
     }
 
     private void leave(Session session) {
