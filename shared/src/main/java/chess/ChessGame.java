@@ -80,7 +80,7 @@ public class ChessGame {
     }
 
     public void setGameOver(){
-        gameOver = true;
+        this.gameOver = true;
     }
 
     private void changeTeamTurn(){

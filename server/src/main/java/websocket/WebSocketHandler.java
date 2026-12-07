@@ -133,9 +133,9 @@ public class WebSocketHandler {
             GameData gameData = gameService.getGame(gameID);
             ChessGame chessGame = gameData.game();
 
+            System.out.println("About to check if the game is over - current status is: " + chessGame.isGameOver());
             if (chessGame.isGameOver()){
-                connectionManager.broadcastAll(gameID, connection, new ErrorMessage("Unable to make further moves, this game has ended"));
-                return;
+                throw new UnauthorizedException("Unable to make further moves, this game has ended");
             }
 
 
@@ -184,13 +184,20 @@ public class WebSocketHandler {
                 else{
                     winner = ChessGame.TeamColor.BLACK;
                 }
+                connectionManager.broadcastAll(gameID, new NotificationMessage("Checkmate! " + winner + " wins!"));
                 chessGame.setGameOver();
-                connectionManager.broadcastAll(gameID, new NotificationMessage("Checkmate! " + winner + " wins!")
-                );
+                gameService.updateGame(gameData);
             }
             else if (chessGame.isInStalemate(chessGame.getTeamTurn())) {
-                connectionManager.broadcastAll(gameID, new NotificationMessage("Stalemate! The game is a draw.")
-                );
+                connectionManager.broadcastAll(gameID, new NotificationMessage("Stalemate! The game is a draw."));
+                chessGame.setGameOver();
+                gameService.updateGame(gameData);
+            }
+            else if (chessGame.isInCheck(ChessGame.TeamColor.WHITE)){
+                connectionManager.broadcastAll(gameID, new NotificationMessage("The WHITE player is in check!"));
+            }
+            else if (chessGame.isInCheck(ChessGame.TeamColor.BLACK)){
+                connectionManager.broadcastAll(gameID, new NotificationMessage("The BLACK player is in check!"));
             }
 
 

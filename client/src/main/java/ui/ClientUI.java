@@ -174,13 +174,26 @@ public class ClientUI {
                         yield "Incorrect number of arguments entered for Leave - use the format \"Leave\"";
                     }
                     try{
-                        printBoard(currentTeamColor, currentGame.getBoard());
+                        printBoard(currentTeamColor, currentGame.getBoard(), null);
                         yield "Board reprinted";
                     }
                     catch (Exception e){
                         yield e.getMessage();
                     }
                 }
+                case "highlight" ->{
+                    if (params.length != 1){
+                        yield "Incorrect number of arguments entered for Highlight - use the format \"Highlight <PIECE_POSITION>\"";
+                    }
+                    try{
+                        yield highlightMoves(validatePositionFormat(params[0]));
+                    }
+                    catch (Exception e){
+                        yield e.getMessage();
+                    }
+                }
+
+
 
 
                 case "help" -> help();
@@ -193,6 +206,28 @@ public class ClientUI {
         catch (ResponseException ex){
             return ex.getMessage();
         }
+    }
+
+    private String highlightMoves(ChessPosition position){
+        ChessBoard board = currentGame.getBoard();
+        ChessPiece piece = board.getPiece(position);
+
+        if (piece == null){
+            return "No piece found at the selected position";
+        }
+        if (piece.getTeamColor() != currentTeamColor){
+            return "You can only highlight moves for your own pieces";
+        }
+
+        Collection<ChessMove> validMoves = currentGame.validMoves(position);
+        Set<ChessPosition> squaresToHighlight = new HashSet<>();
+        for (ChessMove move : validMoves){
+            squaresToHighlight.add(move.getEndPosition());
+        }
+        printBoard(currentTeamColor, currentGame.getBoard(), squaresToHighlight);
+        //TODO - print board with valid moves highlighted
+        return "Valid moves highlighted for selected piece";
+
     }
 
     private ChessPiece.PieceType validatePromotionPieceFormat(String input) {
@@ -372,18 +407,31 @@ public class ClientUI {
     }
 
 
-    void printBoard(ChessGame.TeamColor teamColor, ChessBoard board){
+
+//    void printBoard(ChessGame.TeamColor teamColor, ChessBoard board){
+//        System.out.println("\n");
+//        System.out.print(SET_TEXT_COLOR_BLACK);
+//
+//        printTopOrBottomRow(teamColor);
+//        printBoardMainRows(teamColor, board);
+//        printTopOrBottomRow(teamColor);
+//        System.out.print(RESET_TEXT_COLOR);
+//    }
+
+    void printBoard(ChessGame.TeamColor teamColor, ChessBoard board, Set<ChessPosition> squaresToHighlight){
         System.out.println("\n");
         System.out.print(SET_TEXT_COLOR_BLACK);
 
         printTopOrBottomRow(teamColor);
-        printBoardMainRows(teamColor, board);
+        printBoardMainRows(teamColor, board, squaresToHighlight);
         printTopOrBottomRow(teamColor);
         System.out.print(RESET_TEXT_COLOR);
     }
 
 
-    void printBoardMainRows(ChessGame.TeamColor teamColor, ChessBoard board){
+
+
+    void printBoardMainRows(ChessGame.TeamColor teamColor, ChessBoard board, Set<ChessPosition> squaresToHighlight){
         String currentColor;
         int rowStart;
         int rowStop;
@@ -413,12 +461,21 @@ public class ClientUI {
 
         for (int i = rowStart; teamColor.equals(ChessGame.TeamColor.WHITE) ? i > rowStop: i<= rowStop; i+= rowIncrementDirection){
             System.out.print(SET_BG_COLOR_BLUE + " " + i + " ");
+
             for (int j = colStart; teamColor.equals(ChessGame.TeamColor.WHITE) ? j<=colStop: j>=colStop; j+= colIncrementDirection){
-                System.out.print(currentColor + findPieceToPrint(board, i, j));//row, column
-                currentColor = swapColor(currentColor);
+
+                ChessPosition position = new ChessPosition(i,j);
+                String colorForSquare = (i + j) % 2 == 0 ? SET_BG_COLOR_WHITE : SET_BG_COLOR_LIGHT_GREY;
+
+                if (squaresToHighlight != null &&  squaresToHighlight.contains(position)){
+                    colorForSquare = SET_BG_COLOR_GREEN;
+                }
+                System.out.print(colorForSquare + findPieceToPrint(board, i, j));//row, column
+                // ^ colorforsquare used to be currentcolor
+//                currentColor = swapColor(currentColor);
             }
             System.out.print(SET_BG_COLOR_BLUE + " " + i + "  ");
-            currentColor = swapColor(currentColor);
+            //currentColor = swapColor(currentColor);
             System.out.print(RESET_BG_COLOR + "\n");
         }
     }
@@ -530,7 +587,7 @@ public class ClientUI {
                 else{
                     playerColor = ChessGame.TeamColor.WHITE;
                 }
-                printBoard(playerColor, chessGame.getBoard());
+                printBoard(playerColor, chessGame.getBoard(), null);
 
             }
             case ERROR -> {
