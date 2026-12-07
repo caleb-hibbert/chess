@@ -10,6 +10,7 @@ import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
+import ui.HelpMessage.*;
 
 import java.util.*;
 
@@ -30,15 +31,19 @@ public class ClientUI {
     public static final String RESET_TEXT_COLOR_DEFAULT = "\u001B[0m";
     private WebSocketFacade webSocketFacade;
     private final BoardPrinter boardPrinter = new BoardPrinter();
+    private final ClientCommandHandler clientCommandHandler;
 
 
     public ClientUI(ServerFacade facade) {
         this.facade = facade;
+        this.clientCommandHandler = new ClientCommandHandler(this);
     }
 
     public void run(){
         System.out.println("\nWelcome to 240 chess. Type Help to get started.\n");
-        System.out.println(help());
+        //System.out.println(help());
+        System.out.println(HelpMessage.getHelpMessage(state));
+
         Scanner scanner = new Scanner(System.in);
 
         var result = "";
@@ -48,7 +53,8 @@ public class ClientUI {
             String input = scanner.nextLine().trim();
 
             try{
-                result = eval(input);
+                //result = eval(input);
+                result = clientCommandHandler.eval(input);
 
                 System.out.print(result);
             }
@@ -62,6 +68,9 @@ public class ClientUI {
 
 
     public String eval(String input){
+        return clientCommandHandler.eval(input);
+
+
         try{
             if (waitingForResignationConfirmation){
                 waitingForResignationConfirmation = false;
@@ -241,11 +250,14 @@ public class ClientUI {
                 }
                 case "yes" -> "";
 
-                case "help" -> help();
+                //case "help" -> help();
+                case "help" -> HelpMessage.getHelpMessage(state);
+
                 case "quit" -> "quit";
                 case "clear" -> clear();
 
-                default -> help();
+                //default -> help();
+                default -> HelpMessage.getHelpMessage(state);
             };
         }
         catch (ResponseException ex){
@@ -253,27 +265,74 @@ public class ClientUI {
         }
     }
 
-    private String highlightMoves(ChessPosition position){
+    void submitMove(ChessMove move) throws ResponseException {
+        if (webSocketFacade == null || currentGameID == -1) {
+            throw new ResponseException(500, "Not connected to a game");
+        }
+
+        webSocketFacade.makeMove(authData.authToken(), currentGameID, move);
+    }
+
+
+    void leaveCurrentGame() throws ResponseException{
+        if (webSocketFacade == null){
+            throw new ResponseException(500, "Not connected to a game");
+        }
+        webSocketFacade.leave(authData.authToken(), currentGameID);
+    }
+
+    void resignCurrentGame() throws ResponseException {
+        if (webSocketFacade == null) {
+            throw new ResponseException(500, "Not connected to a game");
+        }
+
+        webSocketFacade.resign(authData.authToken(), currentGameID);
+    }
+
+
+    void printBoard(){
+        if (currentGame != null){
+            boardPrinter.printBoard(currentTeamColor, currentGame.getBoard(), null);
+        }
+    }
+
+
+    void highlightMoves(ChessPosition position) {
         ChessBoard board = currentGame.getBoard();
         ChessPiece piece = board.getPiece(position);
 
-        if (piece == null){
-            return "No piece found at the selected position";
+        if (piece != null){
+            Collection<ChessMove> validMoves = currentGame.validMoves(position);
+            Set<ChessPosition> squaresToHighlight = new HashSet<>();
+            for (ChessMove move : validMoves){
+                squaresToHighlight.add(move.getEndPosition());
+            }
+            boardPrinter.printBoard(currentTeamColor, currentGame.getBoard(), squaresToHighlight);
         }
-
-        Collection<ChessMove> validMoves = currentGame.validMoves(position);
-        Set<ChessPosition> squaresToHighlight = new HashSet<>();
-        for (ChessMove move : validMoves){
-            squaresToHighlight.add(move.getEndPosition());
-        }
-        //printBoard(currentTeamColor, currentGame.getBoard(), squaresToHighlight);
-        boardPrinter.printBoard(currentTeamColor, currentGame.getBoard(), null);
-
-        return "Valid moves highlighted for selected piece";
-
     }
 
-    private ChessPiece.PieceType validatePromotionPieceFormat(String input) {
+
+//    private String highlightMoves(ChessPosition position){
+//        ChessBoard board = currentGame.getBoard();
+//        ChessPiece piece = board.getPiece(position);
+//
+//        if (piece == null){
+//            return "No piece found at the selected position";
+//        }
+//
+//        Collection<ChessMove> validMoves = currentGame.validMoves(position);
+//        Set<ChessPosition> squaresToHighlight = new HashSet<>();
+//        for (ChessMove move : validMoves){
+//            squaresToHighlight.add(move.getEndPosition());
+//        }
+//        //printBoard(currentTeamColor, currentGame.getBoard(), squaresToHighlight);
+//        boardPrinter.printBoard(currentTeamColor, currentGame.getBoard(), null);
+//
+//        return "Valid moves highlighted for selected piece";
+//
+//    }
+
+    public ChessPiece.PieceType validatePromotionPieceFormat(String input) {
         return switch (input.toLowerCase()) {
             case "q" -> ChessPiece.PieceType.QUEEN;
             case "r" -> ChessPiece.PieceType.ROOK;
@@ -284,7 +343,7 @@ public class ClientUI {
     }
 
 
-    ChessPosition validatePositionFormat(String position){
+    public ChessPosition validatePositionFormat(String position){
         if (position == null || !position.matches("[a-h][1-8]")){
             throw new IllegalArgumentException("Invalid position inputted: " + position);
         }
@@ -415,34 +474,34 @@ public class ClientUI {
     }
 
 
-    public String help() {
-        if (state == State.SIGNEDOUT) {
-            return """
-                    Register <USERNAME> <PASSWORD> <EMAIL> - Create an account
-                    Login <USERNAME> <PASSWORD> - Play or watch chess games
-                    Help - Get help with possible commands
-                    Quit - Quit the chess program
-                    
-                    Select an option:
-                    """;
-        }
-        return """
-                Logout - Sign out of the Chess program
-                List - List all chess games
-                Create <GAME_NAME> - Create a new chess game
-                Join <WHITE|BLACK> <GAME_LIST_NUMBER> - Join a specific chess game
-                Observe <GAME_LIST_NUMBER> - Observe a specific chess game
-                Move <START_POSITION END_POSITION> - Move a piece from one square to another
-                Draw - Redraws the chess board
-                Highlight <PIECE_POSITION> - Highlights all legal moves for the selected piece
-                Leave - Removes you from the game, opening your spot for another player
-                Resign - Upon confirmation, forfeits the game
-                Help - Get help with possible commands
-                Quit - Quit the chess program
-                
-                Select an option:
-                """;
-    }
+//    public String help() {
+//        if (state == State.SIGNEDOUT) {
+//            return """
+//                    Register <USERNAME> <PASSWORD> <EMAIL> - Create an account
+//                    Login <USERNAME> <PASSWORD> - Play or watch chess games
+//                    Help - Get help with possible commands
+//                    Quit - Quit the chess program
+//
+//                    Select an option:
+//                    """;
+//        }
+//        return """
+//                Logout - Sign out of the Chess program
+//                List - List all chess games
+//                Create <GAME_NAME> - Create a new chess game
+//                Join <WHITE|BLACK> <GAME_LIST_NUMBER> - Join a specific chess game
+//                Observe <GAME_LIST_NUMBER> - Observe a specific chess game
+//                Move <START_POSITION END_POSITION> - Move a piece from one square to another
+//                Draw - Redraws the chess board
+//                Highlight <PIECE_POSITION> - Highlights all legal moves for the selected piece
+//                Leave - Removes you from the game, opening your spot for another player
+//                Resign - Upon confirmation, forfeits the game
+//                Help - Get help with possible commands
+//                Quit - Quit the chess program
+//
+//                Select an option:
+//                """;
+//    }
 
     public String clear() throws ResponseException {// For testing, should this be removed later?
         facade.clear();
