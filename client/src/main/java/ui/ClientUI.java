@@ -6,6 +6,7 @@ import client.WebSocketFacade;
 import exception.ResponseException;
 import model.AuthData;
 import model.GameData;
+import service.GameService;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
@@ -24,6 +25,8 @@ public class ClientUI {
     private String username = null;
     private AuthData authData;
     private int currentGameID = -1;
+    ChessGame.TeamColor currentTeamColor;
+    private ChessGame currentGame;
     public static final String RESET_TEXT_COLOR_DEFAULT = "\u001B[0m";
     private WebSocketFacade webSocketFacade;
 
@@ -146,11 +149,35 @@ public class ClientUI {
                         if (params.length == 3){//if a promotion piece was specified
                             promotion = validatePromotionPieceFormat(params[2]);
                         }
-                        webSocketFacade.makeMove(authData.authToken(), currentGameID, new ChessMove(startPosition, endPosition, promotion));//TODO - add promotion logic too
+                        webSocketFacade.makeMove(authData.authToken(), currentGameID, new ChessMove(startPosition, endPosition, promotion));
 
                         yield "Move submitted";
                     }
                     catch (IllegalArgumentException e){
+                        yield e.getMessage();
+                    }
+                }
+                case "leave" ->{
+                    if (params.length != 0){
+                        yield "Incorrect number of arguments entered for Leave - use the format \"Leave\"";
+                    }
+                    try{
+                        webSocketFacade.leave(authData.authToken(), currentGameID);
+                        yield "Successfully left the game";
+                    }
+                    catch (ResponseException e){
+                        yield e.getMessage();
+                    }
+                }
+                case "draw" ->{
+                    if (params.length != 0){
+                        yield "Incorrect number of arguments entered for Leave - use the format \"Leave\"";
+                    }
+                    try{
+                        printBoard(currentTeamColor, currentGame.getBoard());
+                        yield "Board reprinted";
+                    }
+                    catch (Exception e){
                         yield e.getMessage();
                     }
                 }
@@ -261,6 +288,7 @@ public class ClientUI {
 
     public String joinGame(String playerColor, int gameListID) throws ResponseException{
         assertSignedIn();
+
         List<GameData> listOfGames = facade.getGames(authData.authToken());
         try{
             GameData selectedGame = listOfGames.get(gameListID - 1);
@@ -268,13 +296,20 @@ public class ClientUI {
             facade.joinGame(authData.authToken(), playerColor, selectedGame.gameID());
             connectToGame(selectedGame.gameID());
 
+            if (playerColor.equalsIgnoreCase("WHITE")){
+                currentTeamColor = ChessGame.TeamColor.WHITE;
+            }
+            else if (playerColor.equalsIgnoreCase("BLACK")){
+                currentTeamColor = ChessGame.TeamColor.BLACK;
+            }
+
+
         }
         catch(IndexOutOfBoundsException exception){
             return String.format(
                     "The game you tried to join (%d) doesn't exist." +
                             " Valid game numbers currently range from 1 to %d", gameListID, listOfGames.size());
         }
-        //not printing here anymore since loadgame will handle it
         return String.format("Joined the game %s on the %s team", listOfGames.get((gameListID-1)).gameName(), playerColor);
     }
 
@@ -286,9 +321,8 @@ public class ClientUI {
         List<GameData> listOfGames = facade.getGames(authData.authToken());
         GameData selectedGame = listOfGames.get(gameListID - 1);
         try{
-            //facade.observeGame(authData.authToken(), listOfGames.get(gameListID-1).gameID());
             connectToGame(selectedGame.gameID());
-
+            currentTeamColor = ChessGame.TeamColor.WHITE;
         }
         catch (IndexOutOfBoundsException exception){
             return String.format(
@@ -338,8 +372,7 @@ public class ClientUI {
     }
 
 
-    void printBoard(String teamColor, ChessBoard board){
-        teamColor = teamColor.toUpperCase();
+    void printBoard(ChessGame.TeamColor teamColor, ChessBoard board){
         System.out.println("\n");
         System.out.print(SET_TEXT_COLOR_BLACK);
 
@@ -350,7 +383,7 @@ public class ClientUI {
     }
 
 
-    void printBoardMainRows(String teamColor, ChessBoard board){
+    void printBoardMainRows(ChessGame.TeamColor teamColor, ChessBoard board){
         String currentColor;
         int rowStart;
         int rowStop;
@@ -359,7 +392,7 @@ public class ClientUI {
         int rowIncrementDirection;
         int colIncrementDirection;
 
-        if (teamColor.equals("WHITE")){
+        if (teamColor.equals(ChessGame.TeamColor.WHITE)){
             currentColor = SET_BG_COLOR_WHITE;
             rowStart = 8;
             rowStop = 0;
@@ -378,9 +411,9 @@ public class ClientUI {
             colIncrementDirection = -1;
         }
 
-        for (int i = rowStart; teamColor.equals("WHITE") ? i > rowStop: i<= rowStop; i+= rowIncrementDirection){
+        for (int i = rowStart; teamColor.equals(ChessGame.TeamColor.WHITE) ? i > rowStop: i<= rowStop; i+= rowIncrementDirection){
             System.out.print(SET_BG_COLOR_BLUE + " " + i + " ");
-            for (int j = colStart; teamColor.equals("WHITE") ? j<=colStop: j>=colStop; j+= colIncrementDirection){
+            for (int j = colStart; teamColor.equals(ChessGame.TeamColor.WHITE) ? j<=colStop: j>=colStop; j+= colIncrementDirection){
                 System.out.print(currentColor + findPieceToPrint(board, i, j));//row, column
                 currentColor = swapColor(currentColor);
             }
@@ -404,10 +437,10 @@ public class ClientUI {
     }
 
 
-    void printTopOrBottomRow(String teamColor) {
+    void printTopOrBottomRow(ChessGame.TeamColor teamColor) {
         System.out.print(SET_BG_COLOR_BLUE + EMPTY);
 
-        if (teamColor.equals("WHITE")){
+        if (teamColor.equals(ChessGame.TeamColor.WHITE)){
             System.out.print(" a   b   c  d   e   f  g   h ");
 
         }
@@ -485,16 +518,17 @@ public class ClientUI {
                 LoadGameMessage loadGameMessage = (LoadGameMessage) message;
                 GameData gameData = loadGameMessage.getGameData();
                 ChessGame chessGame = gameData.game();
-                String playerColor;
+                currentGame = chessGame;
+                ChessGame.TeamColor playerColor;
 
                 if (authData.username().equals(gameData.whiteUsername())){
-                    playerColor = "WHITE";
+                    playerColor = ChessGame.TeamColor.WHITE;
                 }
                 else if (authData.username().equals(gameData.blackUsername())) {
-                    playerColor = "BLACK";
+                    playerColor = ChessGame.TeamColor.BLACK;
                 }
                 else{
-                    playerColor = "WHITE";
+                    playerColor = ChessGame.TeamColor.WHITE;
                 }
                 printBoard(playerColor, chessGame.getBoard());
 

@@ -64,7 +64,7 @@ public class WebSocketFacade extends Endpoint {
         }
         catch (JsonParseException | IllegalArgumentException ex) {
             System.err.println("Invalid server message: " + ex.getMessage());
-            //TODO - throw new ResponseException(500, ex.getMessage()); or this? ^
+            //throw new ResponseException(500, ex.getMessage()); or this? ^
         }
     }
 

@@ -97,13 +97,6 @@ public class ServerFacade {
     }// javalin.put("/game", this::joinGame);
 
 
-    public void observeGame(String authToken, int gameID) throws ResponseException{
-
-    }
-
-
-
-
 
     public void clear() throws ResponseException{
         var request = buildRequest("DELETE", "/db", null, null);

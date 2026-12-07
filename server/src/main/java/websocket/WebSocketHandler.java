@@ -63,6 +63,7 @@ public class WebSocketHandler {
             }
             case LEAVE -> {
                 System.out.println("Received LEAVE");
+                leave(ctx);
                 break;
             }
             case RESIGN -> {
@@ -119,6 +120,7 @@ public class WebSocketHandler {
         int gameID = command.getGameID();
         ChessMove move = command.getMove();
 
+
         try{
             userService.checkAuthData(authToken);
             AuthData userAuthData = userService.getUserData(authToken);
@@ -130,6 +132,11 @@ public class WebSocketHandler {
 
             GameData gameData = gameService.getGame(gameID);
             ChessGame chessGame = gameData.game();
+
+            if (chessGame.isGameOver()){
+                connectionManager.broadcastAll(gameID, connection, new ErrorMessage("Unable to make further moves, this game has ended"));
+                return;
+            }
 
 
             if (connection.gameID != gameID) {
@@ -152,14 +159,12 @@ public class WebSocketHandler {
             }
 
 
-
             if (connection.playerRole == Connection.PlayerRole.WHITE && chessGame.getTeamTurn() != ChessGame.TeamColor.WHITE) {
                 throw new UnauthorizedException("It is not White's turn");
             }
             if (connection.playerRole == Connection.PlayerRole.BLACK && chessGame.getTeamTurn() != ChessGame.TeamColor.BLACK) {
                 throw new UnauthorizedException("It is not Black's turn");
             }
-
 
 
 
@@ -170,6 +175,26 @@ public class WebSocketHandler {
             System.out.println("A move was attempted: " + move.toString());
             chessGame.makeMove(move);
             gameService.updateGame(gameData);
+
+            if (chessGame.isInCheckmate(chessGame.getTeamTurn())) {
+                ChessGame.TeamColor winner;
+                if (chessGame.getTeamTurn() == ChessGame.TeamColor.WHITE){
+                    winner = ChessGame.TeamColor.WHITE;
+                }
+                else{
+                    winner = ChessGame.TeamColor.BLACK;
+                }
+                chessGame.setGameOver();
+                connectionManager.broadcastAll(gameID, new NotificationMessage("Checkmate! " + winner + " wins!")
+                );
+            }
+            else if (chessGame.isInStalemate(chessGame.getTeamTurn())) {
+                connectionManager.broadcastAll(gameID, new NotificationMessage("Stalemate! The game is a draw.")
+                );
+            }
+
+
+
             connectionManager.broadcastAll(gameID, new LoadGameMessage(gameData));
             NotificationMessage notificationMessage = new NotificationMessage (username + " moved " + convertPositionToString(move.getStartPosition()) + " to " + convertPositionToString(move.getEndPosition()));
             connectionManager.broadcastAll(gameID, connection, notificationMessage);
@@ -180,23 +205,59 @@ public class WebSocketHandler {
         }
     }
 
+
+
     private String convertPositionToString(ChessPosition position){
         char column = (char) ('a' + position.getColumn() - 1);
 
         return "" + column + position.getRow();
-
-
     }
 
-    private void leave(Session session) {
-        Connection connection = connectionManager.getConnection(session);
 
-        if (connection != null) {
+    private void leave(WsMessageContext ctx) {
+        Connection connection = connectionManager.getConnection(ctx.session);
+
+        if (connection == null) {
+            return;
+        }
+
+        try{
+            int gameID = connection.gameID;
+            String username = connection.username;
+            GameData gameData = gameService.getGame(gameID);
+
+            NotificationMessage notificationMessage = new NotificationMessage(username + "has left the game.");
+            if (connection.playerRole == Connection.PlayerRole.WHITE && username.equals(gameData.whiteUsername())){
+                gameService.updateGame(new GameData(gameID, null, gameData.blackUsername(), gameData.gameName(), gameData.game()));
+                notificationMessage = new NotificationMessage(username + " has left the game. Their spot on the WHITE team is now open.");
+            }
+            else if (connection.playerRole == Connection.PlayerRole.BLACK && username.equals(gameData.blackUsername())) {
+                gameService.updateGame(new GameData(gameID, gameData.whiteUsername(), null, gameData.gameName(), gameData.game()));
+                notificationMessage = new NotificationMessage(username + " has left the game. Their spot on the BLACK team is now open.");
+
+            }//update game and set the leaver's seat to null to free it up
+            else if (connection.playerRole == Connection.PlayerRole.OBSERVER){
+                notificationMessage = new NotificationMessage(username + " is no longer observing the game.");
+            }
+
+
+
             connectionManager.remove(connection);
+            connectionManager.broadcastAll(gameID, notificationMessage);
+
+        }
+        catch (DataAccessException e){
+            System.out.println("Error leaving game: " + e.getMessage());
+        }
+
+        finally{
+            try {
+                connection.getSession().close();
+            } catch (Exception e) {
+                System.out.println("Error closing WebSocket: " + e.getMessage());
+            }
         }
     }
-
-
 
 
 
@@ -218,7 +279,9 @@ public class WebSocketHandler {
 
     public void onClose(WsCloseContext wsCloseContext) {
         Connection connection = connectionManager.getConnection(wsCloseContext.session);
-        leave(wsCloseContext.session);
+        if (connection != null){
+            connectionManager.remove(connection);
+        }
         System.out.println("Websocket closed");
 
     }

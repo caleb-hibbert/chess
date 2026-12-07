@@ -11,11 +11,13 @@ import java.util.Set;
 public class ChessGame {
     private TeamColor currentTeamTurn;
     private ChessBoard board;
+    private Boolean gameOver;
 
     public ChessGame() {
         board = new ChessBoard();
         board.resetBoard();
         currentTeamTurn = TeamColor.WHITE;
+        gameOver = false;
     }
 
 
@@ -71,6 +73,14 @@ public class ChessGame {
             }
         }
         return allValidMoves;
+    }
+
+    public boolean isGameOver(){
+        return gameOver;
+    }
+
+    public void setGameOver(){
+        gameOver = true;
     }
 
     private void changeTeamTurn(){
