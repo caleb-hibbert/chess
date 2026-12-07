@@ -173,11 +173,6 @@ public class WebSocketHandler {
             connectionManager.broadcastAll(gameID, new LoadGameMessage(gameData));
             NotificationMessage notificationMessage = new NotificationMessage (username + " moved " + move.getStartPosition() + " to " + move.getEndPosition());
             connectionManager.broadcastAll(gameID, connection, notificationMessage);
-            //FIXME - include letters in move position broadcasts, not just numbers
-
-
-
-
         }
         catch (InvalidRequestException | UnauthorizedException | DataAccessException | InvalidMoveException e) {
             ErrorMessage message = new ErrorMessage("Error - The exception was: " + e.getMessage());

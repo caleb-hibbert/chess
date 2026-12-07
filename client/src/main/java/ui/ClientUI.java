@@ -132,6 +132,24 @@ public class ClientUI {
                     webSocketFacade.makeMove(authData.authToken(), currentGameID, move);
                     yield "Move submitted";
                 }
+                case "move" -> {
+                    if (params.length != 2){
+                        yield "Incorrect number of arguments entered for Move - use the format \"Move <START_POSITION END_POSITION>, with a space between. Example: move a2 a3 \"";
+                    }
+                    if (webSocketFacade == null || currentGameID == -1) {
+                        yield "You must join or observe a game first.";
+                    }
+                    try{
+                        ChessPosition startPosition = validatePositionFormat(params[0]);
+                        ChessPosition endPosition = validatePositionFormat(params[1]);
+                        webSocketFacade.makeMove(authData.authToken(), currentGameID, new ChessMove(startPosition, endPosition, null));//TODO - add promotion logic too
+                        yield "Move submitted";
+                    }
+                    catch (IllegalArgumentException e){
+                        yield e.getMessage();
+                    }
+                }
+
 
                 case "help" -> help();
                 case "quit" -> "quit";
@@ -143,6 +161,16 @@ public class ClientUI {
         catch (ResponseException ex){
             return ex.getMessage();
         }
+    }
+
+
+    ChessPosition validatePositionFormat(String position){
+        if (position == null || !position.matches("[a-h][1-8]")){
+            throw new IllegalArgumentException("Invalid position inputted: " + position);
+        }
+        int col = position.charAt(0) - 'a' + 1;
+        int row = Character.getNumericValue(position.charAt(1));
+        return new ChessPosition(row, col);
     }
 
 
@@ -160,8 +188,20 @@ public class ClientUI {
         this.authData = facade.login(username, password);
         this.username = username;
         state = State.SIGNEDIN;
+        reconnectToPreviousGame();
         return String.format("You're signed in as %s", username);
 
+    }
+
+    void reconnectToPreviousGame() throws ResponseException{
+        for (GameData game : facade.getGames(authData.authToken())){
+            if (authData.username().equals(game.whiteUsername()) || authData.username().equals(game.blackUsername())){
+                currentGameID = game.gameID();
+                connectToGame(currentGameID);
+                System.out.println("Reconnected to previous game: " + game.gameName());
+                return;
+            }
+        }
     }
 
 

@@ -92,10 +92,10 @@ public class ChessGame {
         ChessPiece piece = board.getPiece(move.getStartPosition());
 
         if (piece == null){
-            throw new InvalidMoveException("The move " + move.toString() + " didn't have a piece in the starting position");
+            throw new InvalidMoveException("The move didn't have a piece in the starting position");
         }
         if (piece.getTeamColor() != currentTeamTurn){
-            throw new InvalidMoveException("The move " + move.toString() + " couldn't be done since it's currently " + currentTeamTurn + "'s turn");
+            throw new InvalidMoveException("The move couldn't be done since it's currently " + currentTeamTurn + "'s turn");
         }
         Collection<ChessMove> validMovesList = validMoves(move.getStartPosition());
         if (validMovesList.contains(move)){
@@ -120,8 +120,7 @@ public class ChessGame {
             //System.out.printf("The move %s was completed\n", move.toString());
         }
         else{
-            throw new InvalidMoveException("The move " + move.toString() +
-                    " wasn't in the list of valid moves. That list was: " + validMovesList.toString());
+            throw new InvalidMoveException("The attempted move wasn't in the list of valid moves. That list was: " + validMovesList.toString());//will this ever be user visible?
         }
 
     }
