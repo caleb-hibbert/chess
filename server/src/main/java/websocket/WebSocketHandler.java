@@ -146,6 +146,10 @@ public class WebSocketHandler {
                 throw new UnauthorizedException("Observers cannot resign. They can stop watching the game with the \"Leave\" command");
             }
 
+            if (chessGame.isGameOver()){
+                throw new UnauthorizedException("Unable to make further moves, this game has ended");
+            }
+
 
             if (chessGame.getTeamTurn() == ChessGame.TeamColor.WHITE){// if white FF's, black wins, and vice versa
                 winner = ChessGame.TeamColor.BLACK;

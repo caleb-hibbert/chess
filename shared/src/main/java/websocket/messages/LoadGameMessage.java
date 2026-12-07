@@ -4,15 +4,15 @@ import chess.ChessGame;
 import model.GameData;
 
 public class LoadGameMessage extends ServerMessage {
-    private final GameData gameData;
+    private final GameData game;
 
     public LoadGameMessage(GameData game){
         super(ServerMessageType.LOAD_GAME);
-        this.gameData = game;
+        this.game = game;
     }
 
     public GameData getGameData(){
-        return gameData;
+        return game;
     }
 
 
