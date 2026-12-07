@@ -13,7 +13,7 @@ import org.eclipse.jetty.websocket.api.Session;
 
 public class ConnectionManager {
     private final Map<Integer, Set<Connection>> chessGameConnectionMap = new ConcurrentHashMap<>();
-    private static final Gson gson = new Gson();
+    private static Gson gson = new Gson();
 
 
 

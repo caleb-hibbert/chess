@@ -36,14 +36,6 @@ public class UserService {
         return authData;
     }
 
-//    public UserData getUser(String username) throws DataAccessException {
-//        UserData userData = userDAO.getUser(username);
-//        if (userData == null){
-//            throw new InvalidRequestException("Error: bad request");
-//        }
-//        return userData;
-//    }
-
 
     private void checkRegisterRequestData(RegisterRequest registerRequest) throws InvalidRequestException{
         if (registerRequest == null ||

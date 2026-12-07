@@ -23,8 +23,8 @@ public class WebSocketFacade extends Endpoint {
     private Session session;
     ServerMessageObserver serverMessageObserver;
 
-    public WebSocketFacade(String url, ServerMessageObserver serverMessageObserver) throws ResponseException {// second parameter accepts anything that implements NotificationObserver
-        try {
+    public WebSocketFacade(String url, ServerMessageObserver serverMessageObserver) throws ResponseException {
+        try {// ^ second parameter accepts anything that implements NotificationObserver ^
             url = url.replace("http", "ws");
             URI socketURI = new URI(url + "/ws");
             this.serverMessageObserver = serverMessageObserver;

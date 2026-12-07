@@ -263,7 +263,9 @@ public class WebSocketHandler {
 
 
             connectionManager.broadcastAll(gameID, new LoadGameMessage(gameData));
-            NotificationMessage notificationMessage = new NotificationMessage (username + " moved " + convertPositionToString(move.getStartPosition()) + " to " + convertPositionToString(move.getEndPosition()));
+            NotificationMessage notificationMessage = new NotificationMessage (username + " moved " +
+                    convertPositionToString(move.getStartPosition()) + " to " +
+                    convertPositionToString(move.getEndPosition()));
             connectionManager.broadcastAll(gameID, connection, notificationMessage);
         }
         catch (InvalidRequestException | UnauthorizedException | DataAccessException | InvalidMoveException e) {
