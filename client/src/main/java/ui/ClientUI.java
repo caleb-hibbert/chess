@@ -65,10 +65,6 @@ public class ClientUI {
         System.out.println();
     }
 
-    String help(){
-        return HelpMessage.getHelpMessage(state);
-    }
-
 
     void submitMove(ChessMove move) throws ResponseException {
         if (webSocketFacade == null || currentGameID == -1) {
@@ -173,16 +169,6 @@ public class ClientUI {
 
     }
 
-    void reconnectToPreviousGame() throws ResponseException{//doesn't currently reconnect observers
-        for (GameData game : facade.getGames(authData.authToken())){
-            if (authData.username().equals(game.whiteUsername()) || authData.username().equals(game.blackUsername())){
-                currentGameID = game.gameID();
-                connectToGame(currentGameID);
-                System.out.println("Reconnected to previous game: " + game.gameName());
-                return;
-            }
-        }
-    }
 
 
     public String logout() throws ResponseException{
